@@ -34,7 +34,6 @@ public class MainActivity extends Activity {
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
     private boolean autoRefreshRunning = false;
     private boolean keepScreenOnForRefresh = false;
-    private boolean refreshLoadPending = false;
     private long autoRefreshIntervalMs = 30000L;
     private Runnable autoRefreshTask;
 
@@ -147,21 +146,12 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 addressBar.setText(url);
-                if (autoRefreshRunning && refreshLoadPending
-                        && url != null && url.equals(view.getUrl())) {
-                    refreshLoadPending = false;
-                    scheduleNextAutoRefresh();
-                }
             }
 
             @Override
             public void onReceivedError(WebView view,
                     android.webkit.WebResourceRequest request,
                     android.webkit.WebResourceError error) {
-                if (request.isForMainFrame() && autoRefreshRunning && refreshLoadPending) {
-                    refreshLoadPending = false;
-                    scheduleNextAutoRefresh();
-                }
             }
         });
         webView.setWebChromeClient(new WebChromeClient());
@@ -298,15 +288,17 @@ public class MainActivity extends Activity {
             public void run() {
                 if (!autoRefreshRunning || webView == null) return;
                 performAutoRefresh();
+                if (autoRefreshRunning) {
+                    refreshHandler.postDelayed(this, autoRefreshIntervalMs);
+                }
             }
         };
-        scheduleNextAutoRefresh();
+        refreshHandler.postDelayed(autoRefreshTask, autoRefreshIntervalMs);
         Toast.makeText(this, "Auto Refresh iniciado", Toast.LENGTH_SHORT).show();
     }
 
     private void stopAutoRefresh() {
         autoRefreshRunning = false;
-        refreshLoadPending = false;
         updateBackOrStopButton();
         if (autoRefreshTask != null) {
             refreshHandler.removeCallbacks(autoRefreshTask);
@@ -321,12 +313,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void scheduleNextAutoRefresh() {
-        if (!autoRefreshRunning || autoRefreshTask == null) return;
-        refreshHandler.removeCallbacks(autoRefreshTask);
-        refreshHandler.postDelayed(autoRefreshTask, autoRefreshIntervalMs);
-    }
-
     private void performAutoRefresh() {
         if (webView == null) return;
         String current = webView.getUrl();
@@ -335,7 +321,6 @@ public class MainActivity extends Activity {
         webView.stopLoading();
         clearBrowserData(() -> {
             if (webView != null && autoRefreshRunning) {
-                refreshLoadPending = true;
                 webView.loadUrl(pageToReload);
             }
         });
