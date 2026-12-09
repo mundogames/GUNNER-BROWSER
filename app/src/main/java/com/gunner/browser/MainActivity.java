@@ -30,6 +30,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private WebView webView;
     private EditText addressBar;
+    private Button backOrStopButton;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
     private boolean autoRefreshRunning = false;
     private boolean keepScreenOnForRefresh = false;
@@ -77,9 +78,16 @@ public class MainActivity extends Activity {
         controls.setPadding(4, 5, 4, 5);
         controls.setBackgroundColor(Color.rgb(20, 24, 32));
 
-        Button back = makeButton("VOLTAR");
-        back.setOnClickListener(v -> { if (webView.canGoBack()) webView.goBack(); });
-        controls.addView(back, new LinearLayout.LayoutParams(0, dp(46), 1));
+        backOrStopButton = makeButton("VOLTAR");
+        backOrStopButton.setOnClickListener(v -> {
+            if (autoRefreshRunning) {
+                stopAutoRefresh();
+                Toast.makeText(this, "Auto Refresh parado", Toast.LENGTH_SHORT).show();
+            } else if (webView.canGoBack()) {
+                webView.goBack();
+            }
+        });
+        controls.addView(backOrStopButton, new LinearLayout.LayoutParams(0, dp(46), 1));
 
         Button autoRefresh = makeButton("AUTO REFRESH");
         autoRefresh.setOnClickListener(v -> showAutoRefreshDialog());
@@ -264,6 +272,7 @@ public class MainActivity extends Activity {
         stopAutoRefresh();
         autoRefreshIntervalMs = intervalMs;
         autoRefreshRunning = true;
+        updateBackOrStopButton();
         keepScreenOnForRefresh = keepScreenOn;
         if (keepScreenOnForRefresh) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -282,11 +291,18 @@ public class MainActivity extends Activity {
 
     private void stopAutoRefresh() {
         autoRefreshRunning = false;
+        updateBackOrStopButton();
         if (autoRefreshTask != null) {
             refreshHandler.removeCallbacks(autoRefreshTask);
             autoRefreshTask = null;
         }
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    private void updateBackOrStopButton() {
+        if (backOrStopButton != null) {
+            backOrStopButton.setText(autoRefreshRunning ? "PARAR" : "VOLTAR");
+        }
     }
 
     private void performAutoRefresh() {
