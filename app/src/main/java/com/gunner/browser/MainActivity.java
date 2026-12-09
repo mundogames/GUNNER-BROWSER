@@ -1,29 +1,40 @@
 package com.gunner.browser;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
-import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.view.WindowManager;
 import android.content.Context;
 import android.graphics.Color;
+import android.text.InputType;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private WebView webView;
     private EditText addressBar;
-    private boolean cleaning = false;
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private boolean autoRefreshRunning = false;
+    private boolean keepScreenOnForRefresh = false;
+    private long autoRefreshIntervalMs = 30000L;
+    private Runnable autoRefreshTask;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -55,7 +66,6 @@ public class MainActivity extends Activity {
         Button go = makeButton("IR");
         go.setOnClickListener(v -> openAddress());
         bar.addView(go);
-
         root.addView(bar);
 
         webView = new WebView(this);
@@ -71,16 +81,15 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> { if (webView.canGoBack()) webView.goBack(); });
         controls.addView(back, new LinearLayout.LayoutParams(0, dp(46), 1));
 
-        Button refresh = makeButton("LIMPAR + ATUALIZAR");
-        refresh.setOnClickListener(v -> refreshAndClean());
-        controls.addView(refresh, new LinearLayout.LayoutParams(0, dp(46), 1.6f));
+        Button autoRefresh = makeButton("AUTO REFRESH");
+        autoRefresh.setOnClickListener(v -> showAutoRefreshDialog());
+        controls.addView(autoRefresh, new LinearLayout.LayoutParams(0, dp(46), 1.6f));
 
         Button clear = makeButton("LIMPAR TUDO");
-        clear.setOnClickListener(v -> {
-            clearBrowserData();
+        clear.setOnClickListener(v -> clearBrowserData(() -> {
             webView.loadUrl("https://www.google.com");
             Toast.makeText(this, "Dados locais do navegador limpos", Toast.LENGTH_SHORT).show();
-        });
+        }));
         controls.addView(clear, new LinearLayout.LayoutParams(0, dp(46), 1));
 
         root.addView(controls);
@@ -150,24 +159,161 @@ public class MainActivity extends Activity {
         webView.loadUrl(url);
     }
 
-    private void refreshAndClean() {
-        String current = webView.getUrl();
-        clearBrowserData();
-        if (current != null && !current.isEmpty()) {
-            webView.postDelayed(() -> webView.loadUrl(current), 250);
-        } else {
-            webView.postDelayed(() -> webView.loadUrl("https://www.google.com"), 250);
+    private void showAutoRefreshDialog() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(8), dp(20), dp(4));
+
+        TextView intervalLabel = new TextView(this);
+        intervalLabel.setText("Intervalo de atualização");
+        intervalLabel.setTextSize(14);
+        panel.addView(intervalLabel);
+
+        LinearLayout intervalRow = new LinearLayout(this);
+        intervalRow.setGravity(Gravity.CENTER_VERTICAL);
+        EditText intervalInput = new EditText(this);
+        intervalInput.setSingleLine(true);
+        intervalInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        intervalInput.setText(String.valueOf(autoRefreshIntervalMs >= 1000
+            ? autoRefreshIntervalMs / 1000 : autoRefreshIntervalMs));
+        intervalInput.setSelectAllOnFocus(true);
+        intervalRow.addView(intervalInput, new LinearLayout.LayoutParams(0, dp(52), 1));
+
+        Spinner unitSpinner = new Spinner(this);
+        String[] units = {"segundos", "ms"};
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item, units);
+        unitSpinner.setAdapter(adapter);
+        unitSpinner.setSelection(autoRefreshIntervalMs >= 1000 ? 0 : 1);
+        intervalRow.addView(unitSpinner, new LinearLayout.LayoutParams(dp(125), dp(52)));
+        panel.addView(intervalRow);
+
+        TextView quickLabel = new TextView(this);
+        quickLabel.setText("Tempos rápidos");
+        quickLabel.setTextSize(13);
+        quickLabel.setPadding(0, dp(12), 0, dp(5));
+        panel.addView(quickLabel);
+
+        int[][] presets = {{1, 2, 5}, {10, 15, 30, 60}};
+        for (int[] presetRow : presets) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER);
+            for (int seconds : presetRow) {
+                Button preset = new Button(this);
+                preset.setText(seconds + "s");
+                preset.setTextSize(12);
+                preset.setAllCaps(false);
+                preset.setOnClickListener(v -> {
+                    intervalInput.setText(String.valueOf(seconds));
+                    unitSpinner.setSelection(0);
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1);
+                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                row.addView(preset, lp);
+            }
+            panel.addView(row);
         }
+
+        CheckBox keepScreen = new CheckBox(this);
+        keepScreen.setText("Manter tela ligada durante o Auto Refresh");
+        keepScreen.setTextSize(13);
+        keepScreen.setChecked(keepScreenOnForRefresh);
+        keepScreen.setPadding(0, dp(10), 0, 0);
+        panel.addView(keepScreen);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Auto Refresh")
+            .setView(panel)
+            .setPositiveButton("Iniciar", null)
+            .setNegativeButton("Parar", null)
+            .setNeutralButton("Fechar", (d, which) -> d.dismiss())
+            .create();
+
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String raw = intervalInput.getText().toString().trim();
+                if (raw.isEmpty()) {
+                    intervalInput.setError("Indica um intervalo");
+                    return;
+                }
+                long amount;
+                try {
+                    amount = Long.parseLong(raw);
+                } catch (NumberFormatException e) {
+                    intervalInput.setError("Intervalo inválido");
+                    return;
+                }
+                long interval = unitSpinner.getSelectedItemPosition() == 0
+                    ? amount * 1000L : amount;
+                if (interval < 250L || interval > 86400000L) {
+                    intervalInput.setError("Usa entre 250 ms e 24 horas");
+                    return;
+                }
+                startAutoRefresh(interval, keepScreen.isChecked());
+                dialog.dismiss();
+            });
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
+                stopAutoRefresh();
+                dialog.dismiss();
+            });
+        });
+        dialog.show();
     }
 
-    private void clearBrowserData() {
+    private void startAutoRefresh(long intervalMs, boolean keepScreenOn) {
+        stopAutoRefresh();
+        autoRefreshIntervalMs = intervalMs;
+        autoRefreshRunning = true;
+        keepScreenOnForRefresh = keepScreenOn;
+        if (keepScreenOnForRefresh) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+        autoRefreshTask = new Runnable() {
+            @Override
+            public void run() {
+                if (!autoRefreshRunning || webView == null) return;
+                performAutoRefresh();
+                refreshHandler.postDelayed(this, autoRefreshIntervalMs);
+            }
+        };
+        refreshHandler.postDelayed(autoRefreshTask, autoRefreshIntervalMs);
+        Toast.makeText(this, "Auto Refresh iniciado", Toast.LENGTH_SHORT).show();
+    }
+
+    private void stopAutoRefresh() {
+        autoRefreshRunning = false;
+        if (autoRefreshTask != null) {
+            refreshHandler.removeCallbacks(autoRefreshTask);
+            autoRefreshTask = null;
+        }
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    private void performAutoRefresh() {
+        if (webView == null) return;
+        String current = webView.getUrl();
+        if (current == null || current.isEmpty()) current = "https://www.google.com";
+        final String pageToReload = current;
+        webView.stopLoading();
+        clearBrowserData(() -> {
+            if (webView != null && autoRefreshRunning) {
+                webView.loadUrl(pageToReload);
+            }
+        });
+    }
+
+    private void clearBrowserData(Runnable onComplete) {
         CookieManager cookies = CookieManager.getInstance();
-        cookies.removeAllCookies(null);
-        cookies.flush();
-        webView.clearCache(true);
-        webView.clearHistory();
-        webView.clearFormData();
-        WebStorage.getInstance().deleteAllData();
+        cookies.removeAllCookies(success -> {
+            cookies.flush();
+            if (webView != null) {
+                webView.clearCache(true);
+                webView.clearHistory();
+                webView.clearFormData();
+            }
+            WebStorage.getInstance().deleteAllData();
+            if (onComplete != null) onComplete.run();
+        });
     }
 
     @Override
@@ -178,6 +324,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopAutoRefresh();
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();
