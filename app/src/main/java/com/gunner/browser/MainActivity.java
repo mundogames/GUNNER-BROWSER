@@ -37,7 +37,16 @@ public class MainActivity extends Activity {
     private long autoRefreshIntervalMs = 30000L;
     private static final int CLEAR_EVERY_N_REFRESHES = 5;
     private int refreshesSinceLastClear = 0;
+    private int totalRefreshes = 0;
+    private long autoRefreshStartedAt = 0L;
+    private TextView autoRefreshStatus;
     private Runnable autoRefreshTask;
+    private final Runnable statusTicker = new Runnable() {
+        @Override public void run() {
+            updateAutoRefreshStatus();
+            if (autoRefreshRunning) refreshHandler.postDelayed(this, 1000L);
+        }
+    };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -70,6 +79,14 @@ public class MainActivity extends Activity {
         go.setOnClickListener(v -> openAddress());
         bar.addView(go);
         root.addView(bar);
+
+        autoRefreshStatus = new TextView(this);
+        autoRefreshStatus.setText("Auto Refresh: DESATIVADO  ·  Tempo: 00:00:00  ·  Refreshes: 0");
+        autoRefreshStatus.setTextColor(Color.rgb(0, 170, 130));
+        autoRefreshStatus.setTextSize(13);
+        autoRefreshStatus.setPadding(dp(10), dp(7), dp(10), dp(7));
+        autoRefreshStatus.setBackgroundColor(Color.rgb(14, 35, 29));
+        root.addView(autoRefreshStatus);
 
         webView = new WebView(this);
         root.addView(webView, new LinearLayout.LayoutParams(
@@ -280,8 +297,13 @@ public class MainActivity extends Activity {
         stopAutoRefresh();
         autoRefreshIntervalMs = intervalMs;
         refreshesSinceLastClear = 0;
+        totalRefreshes = 0;
+        autoRefreshStartedAt = android.os.SystemClock.elapsedRealtime();
         autoRefreshRunning = true;
         updateBackOrStopButton();
+        updateAutoRefreshStatus();
+        refreshHandler.removeCallbacks(statusTicker);
+        refreshHandler.post(statusTicker);
         keepScreenOnForRefresh = keepScreenOn;
         if (keepScreenOnForRefresh) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -302,7 +324,9 @@ public class MainActivity extends Activity {
 
     private void stopAutoRefresh() {
         autoRefreshRunning = false;
+        refreshHandler.removeCallbacks(statusTicker);
         updateBackOrStopButton();
+        updateAutoRefreshStatus();
         if (autoRefreshTask != null) {
             refreshHandler.removeCallbacks(autoRefreshTask);
             autoRefreshTask = null;
@@ -316,10 +340,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void updateAutoRefreshStatus() {
+        if (autoRefreshStatus == null) return;
+        long elapsed = autoRefreshRunning
+            ? android.os.SystemClock.elapsedRealtime() - autoRefreshStartedAt : 0L;
+        long seconds = elapsed / 1000L;
+        long hours = seconds / 3600L;
+        long minutes = (seconds % 3600L) / 60L;
+        long remainingSeconds = seconds % 60L;
+        String time = String.format(java.util.Locale.US, "%02d:%02d:%02d",
+            hours, minutes, remainingSeconds);
+        String state = autoRefreshRunning ? "ATIVO" : "DESATIVADO";
+        autoRefreshStatus.setText("Auto Refresh: " + state + "  ·  Tempo: " + time
+            + "  ·  Refreshes: " + totalRefreshes);
+    }
+
     private void performAutoRefresh() {
         if (webView == null) return;
 
+        totalRefreshes++;
         refreshesSinceLastClear++;
+        updateAutoRefreshStatus();
         if (refreshesSinceLastClear < CLEAR_EVERY_N_REFRESHES) {
             // Nas primeiras quatro atualizações, apenas recarrega a página.
             webView.reload();
