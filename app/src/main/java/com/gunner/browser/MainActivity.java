@@ -112,10 +112,10 @@ public class MainActivity extends Activity {
             for(int x=0;x<w;x+=dp(32)) canvas.drawLine(x,0,x,h,p);
             for(int y=0;y<h;y+=dp(32)) canvas.drawLine(0,y,w,y,p);
             float cx=w*.5f,cy=h*.43f,r=dp(104);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1.4f));
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f * getResources().getDisplayMetrics().density);
             p.setColor(Color.argb(100,0,190,255)); canvas.drawCircle(cx,cy,r,p);
             p.setColor(Color.argb(150,0,110,190)); canvas.drawCircle(cx,cy,r+dp(12),p);
-            p.setStrokeWidth(dp(2.5f)); p.setColor(Color.rgb(0,205,255));
+            p.setStrokeWidth(2.5f * getResources().getDisplayMetrics().density); p.setColor(Color.rgb(0,205,255));
             canvas.drawArc(new RectF(cx-r,cy-r,cx+r,cy+r),(t*90f)%360f,92f,false,p);
             p.setColor(Color.rgb(133,70,255));
             canvas.drawArc(new RectF(cx-r-dp(12),cy-r-dp(12),cx+r+dp(12),cy+r+dp(12)),(-t*55f)%360f,62f,false,p);
