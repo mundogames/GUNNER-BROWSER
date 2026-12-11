@@ -74,15 +74,23 @@ public class MainActivity extends Activity {
 
 
     private void showCyberIntro() {
-        Dialog intro = new Dialog(this);
+        Dialog intro = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
         CyberIntroView visual = new CyberIntroView(this);
         intro.setContentView(visual);
         intro.setCancelable(false);
+        android.view.Window introWindow = intro.getWindow();
+        if (introWindow != null) {
+            introWindow.setBackgroundDrawableResource(android.R.color.black);
+            introWindow.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            introWindow.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT);
+        }
         intro.show();
         if (intro.getWindow() != null) {
-            intro.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-            intro.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-            intro.getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+            intro.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT);
         }
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (!isFinishing() && intro.isShowing()) intro.dismiss();
