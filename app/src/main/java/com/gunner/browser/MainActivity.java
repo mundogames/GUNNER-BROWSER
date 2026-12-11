@@ -40,6 +40,14 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private WebView secondWebView;
+    private EditText secondAddressBar;
+    private LinearLayout browserContainer;
+    private LinearLayout secondPane;
+    private View splitDivider;
+    private boolean splitScreenActive = false;
+    private float upperPaneWeight = 1.0f;
+    private float lowerPaneWeight = 1.0f;
     private EditText addressBar;
     private Button backOrStopButton;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
@@ -314,9 +322,85 @@ public class MainActivity extends Activity {
         refreshCountValue = addMonitorItem(monitor, "⟳", "REFRESHES", "0", Color.RED);
         root.addView(monitor);
 
+        browserContainer = new LinearLayout(this);
+        browserContainer.setOrientation(LinearLayout.VERTICAL);
+        browserContainer.setBackgroundColor(Color.rgb(5, 3, 5));
+
         webView = new WebView(this);
         webView.setBackgroundColor(Color.rgb(5, 3, 5));
-        root.addView(webView, new LinearLayout.LayoutParams(
+        browserContainer.addView(webView, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+
+        splitDivider = new View(this);
+        splitDivider.setBackground(makePanelBackground(Color.rgb(22, 0, 4), Color.RED, dp(1), dp(3)));
+        splitDivider.setVisibility(View.GONE);
+        browserContainer.addView(splitDivider, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(12)));
+        splitDivider.setOnTouchListener(new View.OnTouchListener() {
+            private float lastY;
+            @Override public boolean onTouch(View view, android.view.MotionEvent event) {
+                if (!splitScreenActive) return false;
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    lastY = event.getRawY();
+                    return true;
+                }
+                if (event.getAction() == android.view.MotionEvent.ACTION_MOVE) {
+                    float delta = (event.getRawY() - lastY) / Math.max(1f, browserContainer.getHeight());
+                    lastY = event.getRawY();
+                    float next = Math.max(0.25f, Math.min(0.75f, upperPaneWeight + delta));
+                    float total = upperPaneWeight + lowerPaneWeight;
+                    upperPaneWeight = next;
+                    lowerPaneWeight = total - next;
+                    applySplitWeights();
+                    return true;
+                }
+                return event.getAction() == android.view.MotionEvent.ACTION_UP;
+            }
+        });
+
+        secondPane = new LinearLayout(this);
+        secondPane.setOrientation(LinearLayout.VERTICAL);
+        secondPane.setBackgroundColor(Color.rgb(5, 3, 5));
+        secondPane.setVisibility(View.GONE);
+        LinearLayout secondBar = new LinearLayout(this);
+        secondBar.setGravity(Gravity.CENTER_VERTICAL);
+        secondBar.setPadding(dp(5), dp(4), dp(5), dp(4));
+        secondBar.setBackgroundColor(Color.rgb(18, 4, 8));
+        secondAddressBar = new EditText(this);
+        secondAddressBar.setSingleLine(true);
+        secondAddressBar.setTextColor(Color.WHITE);
+        secondAddressBar.setHintTextColor(Color.rgb(180, 125, 132));
+        secondAddressBar.setHint("ENDEREÇO DO WEBSITE INFERIOR");
+        secondAddressBar.setTextSize(11);
+        secondAddressBar.setPadding(dp(9), 0, dp(5), 0);
+        secondAddressBar.setBackground(makePanelBackground(Color.rgb(8, 5, 8), Color.rgb(95, 15, 25), dp(1), dp(8)));
+        secondAddressBar.setImeOptions(EditorInfo.IME_ACTION_GO);
+        secondBar.addView(secondAddressBar, new LinearLayout.LayoutParams(0, dp(40), 1));
+        Button secondGo = makeButton("IR");
+        secondGo.setTextSize(9);
+        secondBar.addView(secondGo, new LinearLayout.LayoutParams(dp(48), dp(40)));
+        secondGo.setOnClickListener(v -> openSecondAddress());
+        Button swap = makeButton("TROCAR");
+        swap.setTextSize(8);
+        secondBar.addView(swap, new LinearLayout.LayoutParams(dp(66), dp(40)));
+        swap.setOnClickListener(v -> swapSplitPages());
+        Button closeSplit = makeButton("FECHAR");
+        closeSplit.setTextSize(8);
+        secondBar.addView(closeSplit, new LinearLayout.LayoutParams(dp(62), dp(40)));
+        closeSplit.setOnClickListener(v -> closeSplitScreen());
+        secondPane.addView(secondBar);
+
+        secondWebView = new WebView(this);
+        secondWebView.setBackgroundColor(Color.rgb(5, 3, 5));
+        secondPane.addView(secondWebView, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        secondAddressBar.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_GO) { openSecondAddress(); return true; }
+            return false;
+        });
+        browserContainer.addView(secondPane, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(browserContainer, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
         LinearLayout controls = new LinearLayout(this);
@@ -445,29 +529,61 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient());
+        configureSecondaryBrowser();
+    }
+
+    private void configureSecondaryBrowser() {
+        if (secondWebView == null) return;
+        WebSettings settings = secondWebView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(false);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setSupportZoom(true);
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
+        secondWebView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (secondAddressBar != null) secondAddressBar.setText(url);
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                if (secondAddressBar != null) secondAddressBar.setText(url);
+            }
+        });
+        secondWebView.setWebChromeClient(new WebChromeClient());
+    }
+
+    private String normalizeAddress(String value) {
+        String input = value == null ? "" : value.trim();
+        if (input.isEmpty()) return "";
+        if (input.matches("(?i)^https?://.*")) return input;
+        if (input.matches("(?i)^[a-z0-9.-]+\\.[a-z]{2,}(/.*)?$")) return "https://" + input;
+        return "https://www.google.com/search?q=" + android.net.Uri.encode(input);
+    }
+
+    private void openSecondAddress() {
+        String url = normalizeAddress(secondAddressBar.getText().toString());
+        if (url.isEmpty()) return;
+        ((InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE))
+            .hideSoftInputFromWindow(secondAddressBar.getWindowToken(), 0);
+        secondWebView.loadUrl(url);
     }
 
     private void openAddress() {
         String value = addressBar.getText().toString().trim();
         if (value.isEmpty()) return;
-        String url;
-        if (value.matches("(?i)^https?://.*")) {
-            url = value;
-        } else if (value.matches("(?i)^[a-z0-9.-]+\\.[a-z]{2,}(/.*)?$")) {
-            url = "https://" + value;
-        } else {
-            url = "https://www.google.com/search?q=" + android.net.Uri.encode(value);
-        }
+        String url = normalizeAddress(value);
         ((InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE))
             .hideSoftInputFromWindow(addressBar.getWindowToken(), 0);
         webView.loadUrl(url);
     }
 
     private void showFutureMenu() {
-        // Menu intencionalmente vazio: reservado para funcionalidades futuras.
         AlertDialog menu = new AlertDialog.Builder(this)
             .setTitle("GUNNER  /  FUNCIONALIDADES")
-            .setItems(new String[0], (dialog, which) -> { })
+            .setItems(new String[]{"DIVIDIR ECRÃ"}, (dialog, which) -> {
+                if (which == 0) openSplitScreen();
+            })
             .setNegativeButton("FECHAR", (dialog, which) -> dialog.dismiss())
             .create();
         menu.setOnShowListener(ignored -> {
@@ -485,6 +601,57 @@ public class MainActivity extends Activity {
             }
         });
         menu.show();
+    }
+
+    private void openSplitScreen() {
+        if (splitScreenActive) {
+            Toast.makeText(this, "Divisão de ecrã já está ativa", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        splitScreenActive = true;
+        upperPaneWeight = 1f;
+        lowerPaneWeight = 1f;
+        if (secondWebView.getUrl() == null) secondWebView.loadUrl("https://www.youtube.com");
+        secondPane.setVisibility(View.VISIBLE);
+        splitDivider.setVisibility(View.VISIBLE);
+        applySplitWeights();
+        Toast.makeText(this, "GUNNER SPLIT SCREEN ativado", Toast.LENGTH_SHORT).show();
+    }
+
+    private void applySplitWeights() {
+        if (browserContainer == null || secondPane == null) return;
+        LinearLayout.LayoutParams upper = (LinearLayout.LayoutParams) webView.getLayoutParams();
+        upper.height = 0;
+        upper.weight = upperPaneWeight;
+        webView.setLayoutParams(upper);
+        LinearLayout.LayoutParams lower = (LinearLayout.LayoutParams) secondPane.getLayoutParams();
+        lower.height = 0;
+        lower.weight = lowerPaneWeight;
+        secondPane.setLayoutParams(lower);
+    }
+
+    private void closeSplitScreen() {
+        splitScreenActive = false;
+        secondPane.setVisibility(View.GONE);
+        splitDivider.setVisibility(View.GONE);
+        LinearLayout.LayoutParams upper = (LinearLayout.LayoutParams) webView.getLayoutParams();
+        upper.height = 0;
+        upper.weight = 1f;
+        webView.setLayoutParams(upper);
+        if (secondWebView != null) secondWebView.stopLoading();
+        Toast.makeText(this, "Divisão fechada", Toast.LENGTH_SHORT).show();
+    }
+
+    private void swapSplitPages() {
+        if (!splitScreenActive || secondWebView == null) return;
+        String first = webView.getUrl();
+        String second = secondWebView.getUrl();
+        if (first == null || first.isEmpty()) first = "https://www.google.com";
+        if (second == null || second.isEmpty()) second = "https://www.youtube.com";
+        webView.loadUrl(second);
+        secondWebView.loadUrl(first);
+        addressBar.setText(second);
+        secondAddressBar.setText(first);
     }
 
     private void showAutoRefreshDialog() {
@@ -733,6 +900,10 @@ public class MainActivity extends Activity {
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();
+        }
+        if (secondWebView != null) {
+            secondWebView.stopLoading();
+            secondWebView.destroy();
         }
         super.onDestroy();
     }
