@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
 
                 // Filete de energia inclinado e fragmentos em vez de uma coluna Matrix uniforme.
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(dp(1.2f));
+                p.setStrokeWidth(dp(1) * 1.2f);
                 p.setColor(Color.argb(85, 255, 18, 28));
                 canvas.drawLine(x, headY - dp(92), x + dp(7), headY - dp(24), p);
                 p.setStyle(Paint.Style.FILL);
@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
                 float pulse = 1f + (float)Math.sin(time * 5f + n) * 0.7f;
                 p.setColor(Color.argb(120 + (n % 4) * 30, 255, 18, 24));
                 p.setShadowLayer(dp(5), 0, 0, Color.rgb(255, 0, 12));
-                canvas.drawCircle(px, py, dp(1.1f) * pulse, p);
+                canvas.drawCircle(px, py, dp(1) * 1.1f * pulse, p);
                 p.clearShadowLayer();
             }
             p.setTextAlign(Paint.Align.LEFT);
