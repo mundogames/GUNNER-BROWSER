@@ -19,6 +19,7 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.LinearGradient;
 import android.graphics.RadialGradient;
+import android.graphics.drawable.GradientDrawable;
 import android.app.Dialog;
 import android.view.View;
 import android.text.InputType;
@@ -264,19 +265,22 @@ public class MainActivity extends Activity {
     private void buildInterface() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.WHITE);
+        root.setBackgroundColor(Color.rgb(5, 3, 5));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(8, 8, 8, 8);
-        bar.setBackgroundColor(Color.rgb(20, 24, 32));
+        bar.setPadding(dp(12), dp(10), dp(12), dp(10));
+        bar.setBackground(makePanelBackground(Color.rgb(17, 5, 8), Color.rgb(130, 0, 18), dp(1), dp(14)));
 
         addressBar = new EditText(this);
         addressBar.setSingleLine(true);
         addressBar.setTextColor(Color.WHITE);
-        addressBar.setHintTextColor(Color.LTGRAY);
-        addressBar.setHint("Pesquisar ou inserir endereço");
-        addressBar.setTextSize(14);
+        addressBar.setHintTextColor(Color.rgb(180, 125, 132));
+        addressBar.setHint("⌕  PESQUISAR OU INSERIR ENDEREÇO");
+        addressBar.setTextSize(13);
+        addressBar.setSingleLine(true);
+        addressBar.setPadding(dp(14), 0, dp(10), 0);
+        addressBar.setBackground(makePanelBackground(Color.rgb(8, 5, 8), Color.rgb(95, 15, 25), dp(1), dp(10)));
         addressBar.setImeOptions(EditorInfo.IME_ACTION_GO);
         bar.addView(addressBar, new LinearLayout.LayoutParams(0, dp(48), 1));
 
@@ -291,26 +295,27 @@ public class MainActivity extends Activity {
         LinearLayout monitor = new LinearLayout(this);
         monitor.setOrientation(LinearLayout.HORIZONTAL);
         monitor.setGravity(Gravity.CENTER_VERTICAL);
-        monitor.setPadding(dp(8), dp(9), dp(8), dp(9));
-        monitor.setBackgroundColor(Color.rgb(13, 21, 35));
+        monitor.setPadding(dp(10), dp(9), dp(10), dp(9));
+        monitor.setBackground(makePanelBackground(Color.rgb(18, 5, 9), Color.rgb(105, 0, 15), dp(1), dp(12)));
 
-        refreshStateValue = addMonitorItem(monitor, "●", "ESTADO", "DESATIVADO", Color.rgb(148, 163, 184));
+        refreshStateValue = addMonitorItem(monitor, "◉", "SISTEMA", "DESATIVADO", Color.rgb(255, 65, 75));
         addMonitorDivider(monitor);
-        refreshTimeValue = addMonitorItem(monitor, "◷", "TEMPO ATIVO", "00:00:00", Color.rgb(245, 180, 60));
+        refreshTimeValue = addMonitorItem(monitor, "◷", "TEMPO ATIVO", "00:00:00", Color.rgb(255, 125, 135));
         addMonitorDivider(monitor);
-        refreshCountValue = addMonitorItem(monitor, "↻", "REFRESHES", "0", Color.rgb(74, 163, 255));
+        refreshCountValue = addMonitorItem(monitor, "⟳", "REFRESHES", "0", Color.rgb(255, 35, 55));
         root.addView(monitor);
 
         webView = new WebView(this);
+        webView.setBackgroundColor(Color.rgb(5, 3, 5));
         root.addView(webView, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER);
-        controls.setPadding(4, 5, 4, 5);
-        controls.setBackgroundColor(Color.rgb(20, 24, 32));
+        controls.setPadding(dp(8), dp(8), dp(8), dp(9));
+        controls.setBackground(makePanelBackground(Color.rgb(12, 4, 7), Color.rgb(115, 0, 16), dp(1), dp(14)));
 
-        backOrStopButton = makeButton("VOLTAR");
+        backOrStopButton = makeButton("‹  VOLTAR");
         backOrStopButton.setOnClickListener(v -> {
             if (autoRefreshRunning) {
                 stopAutoRefresh();
@@ -321,11 +326,11 @@ public class MainActivity extends Activity {
         });
         controls.addView(backOrStopButton, new LinearLayout.LayoutParams(0, dp(46), 1));
 
-        Button autoRefresh = makeButton("AUTO REFRESH");
+        Button autoRefresh = makeButton("⟳  AUTO REFRESH");
         autoRefresh.setOnClickListener(v -> showAutoRefreshDialog());
         controls.addView(autoRefresh, new LinearLayout.LayoutParams(0, dp(46), 1.6f));
 
-        Button clear = makeButton("LIMPAR TUDO");
+        Button clear = makeButton("⌫  LIMPAR");
         clear.setOnClickListener(v -> clearBrowserData(() -> {
             webView.loadUrl("https://www.google.com");
             Toast.makeText(this, "Dados locais do navegador limpos", Toast.LENGTH_SHORT).show();
@@ -372,8 +377,17 @@ public class MainActivity extends Activity {
 
     private void addMonitorDivider(LinearLayout parent) {
         android.view.View divider = new android.view.View(this);
-        divider.setBackgroundColor(Color.rgb(48, 61, 79));
+        divider.setBackgroundColor(Color.rgb(115, 20, 32));
         parent.addView(divider, new LinearLayout.LayoutParams(dp(1), dp(30)));
+    }
+
+    private GradientDrawable makePanelBackground(int fill, int stroke, int strokeWidth, int radius) {
+        GradientDrawable drawable = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{fill, Color.rgb(8, 3, 6)});
+        drawable.setCornerRadius(radius);
+        drawable.setStroke(strokeWidth, stroke);
+        return drawable;
     }
 
     private Button makeButton(String text) {
@@ -381,9 +395,12 @@ public class MainActivity extends Activity {
         b.setText(text);
         b.setTextSize(10);
         b.setTextColor(Color.WHITE);
+        b.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         b.setAllCaps(false);
-        b.setPadding(2, 0, 2, 0);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(44, 105, 190)));
+        b.setLetterSpacing(0.04f);
+        b.setPadding(dp(5), 0, dp(5), 0);
+        b.setBackground(makePanelBackground(Color.rgb(54, 4, 12), Color.rgb(225, 0, 28), dp(1), dp(10)));
+        b.setElevation(dp(3));
         return b;
     }
 
@@ -598,7 +615,7 @@ public class MainActivity extends Activity {
         if (refreshStateValue != null) {
             refreshStateValue.setText(autoRefreshRunning ? "ATIVO" : "DESATIVADO");
             refreshStateValue.setTextColor(autoRefreshRunning
-                ? Color.rgb(35, 210, 160) : Color.rgb(148, 163, 184));
+                ? Color.rgb(255, 45, 55) : Color.rgb(175, 115, 125));
         }
         if (refreshTimeValue != null) refreshTimeValue.setText(time);
         if (refreshCountValue != null) refreshCountValue.setText(String.valueOf(totalRefreshes));
