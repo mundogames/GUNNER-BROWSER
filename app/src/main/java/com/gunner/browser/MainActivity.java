@@ -457,17 +457,23 @@ public class MainActivity extends Activity {
     private void showAutoRefreshDialog() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(20), dp(8), dp(20), dp(4));
+        panel.setPadding(dp(20), dp(12), dp(20), dp(12));
+        panel.setBackgroundColor(Color.rgb(12, 4, 7));
 
         TextView intervalLabel = new TextView(this);
         intervalLabel.setText("Intervalo de atualização");
         intervalLabel.setTextSize(14);
+        intervalLabel.setTextColor(Color.rgb(255, 90, 100));
+        intervalLabel.setTypeface(Typeface.DEFAULT_BOLD);
         panel.addView(intervalLabel);
 
         LinearLayout intervalRow = new LinearLayout(this);
         intervalRow.setGravity(Gravity.CENTER_VERTICAL);
         EditText intervalInput = new EditText(this);
         intervalInput.setSingleLine(true);
+        intervalInput.setTextColor(Color.WHITE);
+        intervalInput.setHintTextColor(Color.rgb(170, 110, 120));
+        intervalInput.setBackground(makePanelBackground(Color.rgb(25, 7, 12), Color.rgb(190, 0, 25), dp(1), dp(8)));
         intervalInput.setInputType(InputType.TYPE_CLASS_NUMBER);
         intervalInput.setText(String.valueOf(autoRefreshIntervalMs >= 1000
             ? autoRefreshIntervalMs / 1000 : autoRefreshIntervalMs));
@@ -486,6 +492,8 @@ public class MainActivity extends Activity {
         TextView quickLabel = new TextView(this);
         quickLabel.setText("Tempos rápidos");
         quickLabel.setTextSize(13);
+        quickLabel.setTextColor(Color.rgb(255, 90, 100));
+        quickLabel.setTypeface(Typeface.DEFAULT_BOLD);
         quickLabel.setPadding(0, dp(12), 0, dp(5));
         panel.addView(quickLabel);
 
@@ -497,6 +505,8 @@ public class MainActivity extends Activity {
                 Button preset = new Button(this);
                 preset.setText(seconds + "s");
                 preset.setTextSize(12);
+                preset.setTextColor(Color.WHITE);
+                preset.setBackground(makePanelBackground(Color.rgb(65, 4, 14), Color.rgb(220, 0, 30), dp(1), dp(8)));
                 preset.setAllCaps(false);
                 preset.setOnClickListener(v -> {
                     intervalInput.setText(String.valueOf(seconds));
@@ -512,6 +522,8 @@ public class MainActivity extends Activity {
         CheckBox keepScreen = new CheckBox(this);
         keepScreen.setText("Manter tela ligada durante o Auto Refresh");
         keepScreen.setTextSize(13);
+        keepScreen.setTextColor(Color.WHITE);
+        keepScreen.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255, 35, 55)));
         keepScreen.setChecked(keepScreenOnForRefresh);
         keepScreen.setPadding(0, dp(10), 0, 0);
         panel.addView(keepScreen);
@@ -525,6 +537,15 @@ public class MainActivity extends Activity {
             .create();
 
         dialog.setOnShowListener(ignored -> {
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawable(makePanelBackground(
+                    Color.rgb(15, 4, 8), Color.rgb(225, 0, 30), dp(1), dp(16)));
+            }
+            int[] dialogButtons = {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL};
+            for (int which : dialogButtons) {
+                Button action = dialog.getButton(which);
+                if (action != null) action.setTextColor(Color.rgb(255, 65, 80));
+            }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String raw = intervalInput.getText().toString().trim();
                 if (raw.isEmpty()) {
