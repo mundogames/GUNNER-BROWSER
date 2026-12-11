@@ -120,29 +120,73 @@ public class MainActivity extends Activity {
 
         private void drawCyberRain(Canvas canvas, float width, float height, float time) {
             if (rainY == null) return;
+            canvas.save();
             p.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-            p.setTextSize(dp(12));
-            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextAlign(Paint.Align.LEFT);
+
+            // Camadas de dados proprietárias: trilhos quebrados e pacotes de código GUNNER.
+            String[] packets = {"GNR//", "0x7F", "ROOT", "SYS_LOCK", "ACCESS", "BREACH", "7E-A9", "KERNEL"};
             for (int i = 0; i < rainY.length; i++) {
                 float x = i * dp(19) + dp(9);
-                float headY = (rainY[i] + time * rainSpeed[i]) % (height + dp(260));
-                if (headY < 0) headY += height + dp(260);
+                float travel = rainY[i] + time * rainSpeed[i] * 1.12f;
+                float headY = travel % (height + dp(300));
+                if (headY < 0) headY += height + dp(300);
+                int packetIndex = (i * 3 + (int)(time * 0.7f)) % packets.length;
+                String packet = packets[packetIndex];
+
+                // Filete de energia inclinado e fragmentos em vez de uma coluna Matrix uniforme.
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(dp(1.2f));
+                p.setColor(Color.argb(85, 255, 18, 28));
+                canvas.drawLine(x, headY - dp(92), x + dp(7), headY - dp(24), p);
+                p.setStyle(Paint.Style.FILL);
+
                 for (int j = 0; j < rainLength[i]; j++) {
-                    float y = headY - j * dp(15);
-                    if (y < 0 || y > height) continue;
-                    int alpha = Math.max(12, 220 - j * (190 / Math.max(1, rainLength[i])));
-                    int red = j == 0 ? 255 : 175 + ((i + j) % 4) * 20;
-                    int green = j == 0 ? 55 : 5;
-                    int blue = j == 0 ? 55 : 10;
-                    p.setColor(Color.argb(alpha, red, green, blue));
-                    if (j == 0) p.setShadowLayer(dp(7), 0, 0, Color.rgb(255, 0, 20));
+                    float y = headY - j * dp(17);
+                    if (y < -dp(20) || y > height + dp(20)) continue;
+                    int alpha = Math.max(8, 190 - j * (165 / Math.max(1, rainLength[i])));
+                    p.setTextSize(dp(j == 0 ? 11 : 9));
+                    p.setColor(Color.argb(alpha, j == 0 ? 255 : 150, j == 0 ? 48 : 8, j == 0 ? 38 : 12));
+                    if (j == 0) p.setShadowLayer(dp(8), 0, 0, Color.rgb(255, 0, 18));
                     else p.clearShadowLayer();
-                    int index = Math.abs((i * 11 + j * 7 + (int)(time * 4)) % rainGlyphs.length());
+                    int index = Math.abs((i * 13 + j * 5 + (int)(time * 3)) % rainGlyphs.length());
                     canvas.drawText(rainGlyphs.substring(index, index + 1), x, y, p);
                 }
+                p.clearShadowLayer();
+
+                // Pacotes de comando aparecem ocasionalmente entre os trilhos.
+                if (i % 4 == 0) {
+                    float packetY = (headY + dp(130 + (i % 5) * 31)) % (height + dp(80));
+                    p.setTextSize(dp(8));
+                    p.setColor(Color.argb(155, 255, 35, 42));
+                    p.setShadowLayer(dp(5), 0, 0, Color.rgb(210, 0, 12));
+                    canvas.drawText(packet, x + dp(3), packetY, p);
+                    p.clearShadowLayer();
+                }
             }
-            p.clearShadowLayer();
+
+            // Cortes horizontais de interferência vermelha, curtos e assimétricos.
+            for (int k = 0; k < 5; k++) {
+                float phase = (time * (0.8f + k * 0.13f) + k * 0.217f) % 1f;
+                float y = phase * height;
+                float left = (float)((Math.sin(time * 8.0 + k * 19) + 1) * 0.5) * width * 0.55f;
+                float length = dp(18 + (k * 37) % 96);
+                p.setColor(Color.argb(95 + k * 20, 255, 0, 18));
+                canvas.drawRect(left, y, Math.min(width, left + length), y + dp(1 + k % 2), p);
+            }
+
+            // Partículas de brasa digital, com pulsação independente.
+            for (int n = 0; n < 18; n++) {
+                float px = (n * dp(47) + (float)Math.sin(time * 1.7f + n) * dp(13)) % Math.max(1f, width);
+                float py = (n * dp(83) + time * dp(31 + n % 4 * 12)) % Math.max(1f, height);
+                float pulse = 1f + (float)Math.sin(time * 5f + n) * 0.7f;
+                p.setColor(Color.argb(120 + (n % 4) * 30, 255, 18, 24));
+                p.setShadowLayer(dp(5), 0, 0, Color.rgb(255, 0, 12));
+                canvas.drawCircle(px, py, dp(1.1f) * pulse, p);
+                p.clearShadowLayer();
+            }
             p.setTextAlign(Paint.Align.LEFT);
+            canvas.restore();
         }
 
         private void drawRevealText(Canvas canvas, String value, float centerX, float baseline,
