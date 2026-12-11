@@ -469,10 +469,21 @@ public class MainActivity extends Activity {
         controls.addView(autoRefresh, new LinearLayout.LayoutParams(0, dp(46), 1.6f));
 
         Button clear = makeButton("⌫  LIMPAR");
-        clear.setOnClickListener(v -> clearBrowserData(() -> {
-            webView.loadUrl("https://www.google.com");
-            Toast.makeText(this, "Dados locais do navegador limpos", Toast.LENGTH_SHORT).show();
-        }));
+        clear.setOnClickListener(v -> {
+            String upper = webView != null ? webView.getUrl() : null;
+            String lower = secondWebView != null ? secondWebView.getUrl() : null;
+            if (upper == null || upper.isEmpty()) upper = "https://www.google.com";
+            if (lower == null || lower.isEmpty()) lower = "https://www.google.com";
+            final String upperPage = upper;
+            final String lowerPage = lower;
+            if (webView != null) webView.stopLoading();
+            if (secondWebView != null) secondWebView.stopLoading();
+            clearBrowserData(() -> {
+                if (webView != null) webView.loadUrl(upperPage);
+                if (splitScreenActive && secondWebView != null) secondWebView.loadUrl(lowerPage);
+                Toast.makeText(this, "Dados locais dos dois painéis eliminados", Toast.LENGTH_LONG).show();
+            });
+        });
         controls.addView(clear, new LinearLayout.LayoutParams(0, dp(46), 1));
 
         root.addView(controls);
@@ -926,22 +937,57 @@ public class MainActivity extends Activity {
     }
 
     private void clearBrowserData(Runnable onComplete) {
+        // Remove dados de sessão e armazenamento web dos dois painéis.
+        runStorageCleanupScript(webView);
+        runStorageCleanupScript(secondWebView);
+
         CookieManager cookies = CookieManager.getInstance();
         cookies.removeAllCookies(success -> {
             cookies.flush();
+
             if (webView != null) {
+                webView.stopLoading();
                 webView.clearCache(true);
                 webView.clearHistory();
                 webView.clearFormData();
+                webView.clearSslPreferences();
             }
             if (secondWebView != null) {
+                secondWebView.stopLoading();
                 secondWebView.clearCache(true);
                 secondWebView.clearHistory();
                 secondWebView.clearFormData();
+                secondWebView.clearSslPreferences();
             }
+
+            // HTML5 local storage, IndexedDB, WebSQL e restantes dados de origem.
             WebStorage.getInstance().deleteAllData();
-            if (onComplete != null) onComplete.run();
+
+            // Credenciais HTTP e formulários guardados pelo WebView.
+            try {
+                android.webkit.WebViewDatabase database = android.webkit.WebViewDatabase.getInstance(this);
+                database.clearHttpAuthUsernamePassword();
+                database.clearFormData();
+                database.clearUsernamePassword();
+            } catch (Exception ignored) { }
+
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                cookies.flush();
+                if (onComplete != null) onComplete.run();
+            }, 350L);
         });
+    }
+
+    private void runStorageCleanupScript(WebView target) {
+        if (target == null) return;
+        String script = "(function(){"
+            + "try{localStorage.clear();}catch(e){}"
+            + "try{sessionStorage.clear();}catch(e){}"
+            + "try{if(window.caches&&caches.keys){caches.keys().then(function(keys){keys.forEach(function(k){caches.delete(k);});});}}catch(e){}"
+            + "try{if(window.indexedDB&&indexedDB.databases){indexedDB.databases().then(function(dbs){dbs.forEach(function(db){if(db.name)indexedDB.deleteDatabase(db.name);});});}}catch(e){}"
+            + "return 'GUNNER_STORAGE_CLEARED';"
+            + "})();";
+        try { target.evaluateJavascript(script, null); } catch (Exception ignored) { }
     }
 
     @Override
