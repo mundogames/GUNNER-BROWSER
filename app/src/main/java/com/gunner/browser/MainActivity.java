@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     private boolean autoRefreshRunning = false;
     private boolean keepScreenOnForRefresh = false;
     private long autoRefreshIntervalMs = 30000L;
-    private static final int CLEAR_EVERY_N_REFRESHES = 5;
+    private static final int CLEAR_EVERY_N_REFRESHES = 4;
     private int refreshesSinceLastClear = 0;
     private int totalRefreshes = 0;
     private long autoRefreshStartedAt = 0L;
@@ -920,7 +920,7 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // Na quinta atualização, limpa todos os dados locais e reinicia o ciclo.
+        // Na quarta atualização, limpa todos os dados locais e reinicia o ciclo.
         refreshesSinceLastClear = 0;
         String current = webView.getUrl();
         if (current == null || current.isEmpty()) current = "https://www.google.com";
