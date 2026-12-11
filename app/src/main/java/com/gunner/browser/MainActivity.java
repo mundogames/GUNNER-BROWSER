@@ -635,11 +635,18 @@ public class MainActivity extends Activity {
             }
         };
         refreshHandler.postDelayed(autoRefreshTask, autoRefreshIntervalMs);
-        Toast.makeText(this, "Auto Refresh iniciado", Toast.LENGTH_SHORT).show();
+        android.content.Intent serviceIntent = new android.content.Intent(this, BackgroundRefreshService.class);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
+        }
+        Toast.makeText(this, "Auto Refresh iniciado — segundo plano ativo", Toast.LENGTH_SHORT).show();
     }
 
     private void stopAutoRefresh() {
         autoRefreshRunning = false;
+        try { stopService(new android.content.Intent(this, BackgroundRefreshService.class)); } catch (Exception ignored) { }
         refreshHandler.removeCallbacks(statusTicker);
         updateBackOrStopButton();
         updateAutoRefreshStatus();
