@@ -94,13 +94,36 @@ public class MainActivity extends Activity {
         }
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (!isFinishing() && intro.isShowing()) intro.dismiss();
-        }, 3200L);
+        }, 5200L);
     }
 
     private class CyberIntroView extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final long started = android.os.SystemClock.uptimeMillis();
         CyberIntroView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        private void drawRevealText(Canvas canvas, String value, float centerX, float baseline,
+                float textSize, float time, float delay, int color, float glowRadius) {
+            p.setTextSize(textSize);
+            float totalWidth = p.measureText(value);
+            float x = centerX - totalWidth / 2f;
+            for (int i = 0; i < value.length(); i++) {
+                String letter = value.substring(i, i + 1);
+                float progress = Math.max(0f, Math.min(1f, (time - delay - i * 0.105f) / 0.38f));
+                if (progress <= 0f) {
+                    x += p.measureText(letter);
+                    continue;
+                }
+                int alpha = (int)(255 * progress);
+                float rise = dp(18) * (1f - progress);
+                float flicker = progress < 0.75f ? (float)(0.82 + 0.18 * Math.sin(time * 35 + i)) : 1f;
+                p.setColor(Color.argb((int)(alpha * flicker), Color.red(color), Color.green(color), Color.blue(color)));
+                p.setShadowLayer(glowRadius * progress, 0, 0, color);
+                canvas.drawText(letter, x + p.measureText(letter) / 2f, baseline + rise, p);
+                p.clearShadowLayer();
+                x += p.measureText(letter);
+            }
+        }
+
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float w=getWidth(), h=getHeight(), t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
@@ -132,14 +155,18 @@ public class MainActivity extends Activity {
             mark.lineTo(cx+s*.55f,cy+s*.62f); mark.lineTo(cx+s*.55f,cy+s*.30f);
             mark.lineTo(cx-s*.10f,cy+s*.30f); mark.cubicTo(cx-s*.50f,cy+s*.28f,cx-s*.48f,cy-s*.28f,cx-s*.08f,cy-s*.30f);
             mark.lineTo(cx+s*.58f,cy-s*.30f); mark.close(); canvas.drawPath(mark,p); p.setShader(null);
-            p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));
-            p.setTextSize(dp(34)); p.setColor(Color.WHITE); canvas.drawText("GUNNER",cx,cy+r+dp(68),p);
-            p.setTextSize(dp(13)); p.setColor(Color.rgb(0,205,255)); canvas.drawText("B R O W S E R",cx,cy+r+dp(91),p);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));
+            drawRevealText(canvas, "GUNNER", cx, cy+r+dp(68), dp(34), t, 0.65f,
+                Color.WHITE, dp(2));
+            p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+            drawRevealText(canvas, "BROWSER", cx, cy+r+dp(91), dp(13), t, 1.35f,
+                Color.rgb(0,205,255), dp(1));
             p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(dp(10));
             p.setColor(Color.rgb(125,157,185)); canvas.drawText("SECURE  •  FAST  •  INTELLIGENT",cx,h*.78f,p);
             p.setTextSize(dp(9)); p.setColor(Color.rgb(0,174,220)); canvas.drawText("INITIALIZING SYSTEM",cx,h*.88f,p);
             p.setColor(Color.rgb(27,47,68)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx+dp(82),h*.90f+dp(3),dp(2),dp(2),p);
-            p.setColor(Color.rgb(0,198,255)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx-dp(82)+dp(164)*Math.min(1f,t/3.2f),h*.90f+dp(3),dp(2),dp(2),p);
+            p.setColor(Color.rgb(0,198,255)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx-dp(82)+dp(164)*Math.min(1f,t/5.2f),h*.90f+dp(3),dp(2),dp(2),p);
             p.setTextSize(dp(8)); p.setColor(Color.rgb(77,111,140)); canvas.drawText("GUNNER SYSTEMS  /  V.1",cx,h*.94f,p);
             postInvalidateDelayed(32);
         }
