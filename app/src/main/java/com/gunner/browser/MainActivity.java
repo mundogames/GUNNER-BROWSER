@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
                     float packetY = (headY + dp(130 + (i % 5) * 31)) % (height + dp(80));
                     p.setTextSize(dp(8));
                     p.setColor(Color.argb(155, 255, 35, 42));
-                    p.setShadowLayer(dp(5), 0, 0, Color.rgb(210, 0, 12));
+                    p.setShadowLayer(dp(5), 0, 0, Color.RED);
                     canvas.drawText(packet, x + dp(3), packetY, p);
                     p.clearShadowLayer();
                 }
@@ -218,19 +218,19 @@ public class MainActivity extends Activity {
             float w=getWidth(), h=getHeight(), t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
             canvas.drawColor(Color.rgb(5,0,2));
             p.setShader(new RadialGradient(w*.5f,h*.43f,w*.72f,
-                new int[]{Color.rgb(14,35,62),Color.rgb(5,12,25),Color.rgb(5,0,2)},null,Shader.TileMode.CLAMP));
+                new int[]{Color.rgb(30,0,0),Color.rgb(10,0,0),Color.rgb(3,0,0)},null,Shader.TileMode.CLAMP));
             canvas.drawRect(0,0,w,h,p); p.setShader(null);
             drawCyberRain(canvas, w, h, t);
-            p.setColor(Color.rgb(65,10,16)); p.setStrokeWidth(1f);
+            p.setColor(Color.rgb(75,0,0)); p.setStrokeWidth(1f);
             for(int x=0;x<w;x+=dp(32)) canvas.drawLine(x,0,x,h,p);
             for(int y=0;y<h;y+=dp(32)) canvas.drawLine(0,y,w,y,p);
             float cx=w*.5f,cy=h*.43f,r=dp(104);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f * getResources().getDisplayMetrics().density);
             p.setColor(Color.argb(130,255,20,35)); canvas.drawCircle(cx,cy,r,p);
             p.setColor(Color.argb(150,150,0,12)); canvas.drawCircle(cx,cy,r+dp(12),p);
-            p.setStrokeWidth(2.5f * getResources().getDisplayMetrics().density); p.setColor(Color.rgb(255,25,35));
+            p.setStrokeWidth(2.5f * getResources().getDisplayMetrics().density); p.setColor(Color.RED);
             canvas.drawArc(new RectF(cx-r,cy-r,cx+r,cy+r),(t*90f)%360f,92f,false,p);
-            p.setColor(Color.rgb(190,0,18));
+            p.setColor(Color.RED);
             canvas.drawArc(new RectF(cx-r-dp(12),cy-r-dp(12),cx+r+dp(12),cy+r+dp(12)),(-t*55f)%360f,62f,false,p);
             p.setStyle(Paint.Style.FILL);
             float scanY=cy-r+((t*dp(95))%(r*2));
@@ -239,7 +239,7 @@ public class MainActivity extends Activity {
             canvas.drawRect(cx-r,scanY-dp(2),cx+r,scanY+dp(2),p); p.setShader(null);
             float s=dp(74);
             p.setShader(new LinearGradient(cx-s,cy-s,cx+s,cy+s,
-                new int[]{Color.rgb(255,20,25),Color.rgb(205,0,15),Color.rgb(100,0,8)},null,Shader.TileMode.CLAMP));
+                new int[]{Color.rgb(255,20,25),Color.RED,Color.RED},null,Shader.TileMode.CLAMP));
             Path mark=new Path(); mark.moveTo(cx+s*.58f,cy-s*.62f); mark.lineTo(cx-s*.08f,cy-s*.62f);
             mark.cubicTo(cx-s*.82f,cy-s*.62f,cx-s*.88f,cy+s*.55f,cx-s*.12f,cy+s*.62f);
             mark.lineTo(cx+s*.55f,cy+s*.62f); mark.lineTo(cx+s*.55f,cy+s*.30f);
@@ -251,12 +251,12 @@ public class MainActivity extends Activity {
                 Color.WHITE, dp(2));
             p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
             drawRevealText(canvas, "BROWSER", cx, cy+r+dp(112), dp(24), t, 1.35f,
-                Color.rgb(255,25,35), dp(1));
+                Color.RED, dp(1));
             p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(dp(10));
             p.setColor(Color.rgb(160,95,100)); canvas.drawText("SECURE  •  FAST  •  INTELLIGENT",cx,h*.78f,p);
-            p.setTextSize(dp(9)); p.setColor(Color.rgb(255,35,45)); canvas.drawText("INITIALIZING SYSTEM",cx,h*.88f,p);
+            p.setTextSize(dp(9)); p.setColor(Color.RED); canvas.drawText("INITIALIZING SYSTEM",cx,h*.88f,p);
             p.setColor(Color.rgb(65,12,18)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx+dp(82),h*.90f+dp(3),dp(2),dp(2),p);
-            p.setColor(Color.rgb(255,20,30)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx-dp(82)+dp(164)*Math.min(1f,t/5.2f),h*.90f+dp(3),dp(2),dp(2),p);
+            p.setColor(Color.RED); canvas.drawRoundRect(cx-dp(82),h*.90f,cx-dp(82)+dp(164)*Math.min(1f,t/5.2f),h*.90f+dp(3),dp(2),dp(2),p);
             p.setTextSize(dp(8)); p.setColor(Color.rgb(125,65,72)); canvas.drawText("GUNNER SYSTEMS  /  V.1",cx,h*.94f,p);
             postInvalidateDelayed(32);
         }
@@ -298,11 +298,11 @@ public class MainActivity extends Activity {
         monitor.setPadding(dp(10), dp(9), dp(10), dp(9));
         monitor.setBackground(makePanelBackground(Color.rgb(18, 5, 9), Color.rgb(105, 0, 15), dp(1), dp(12)));
 
-        refreshStateValue = addMonitorItem(monitor, "◉", "SISTEMA", "DESATIVADO", Color.rgb(255, 65, 75));
+        refreshStateValue = addMonitorItem(monitor, "◉", "SISTEMA", "DESATIVADO", Color.RED);
         addMonitorDivider(monitor);
-        refreshTimeValue = addMonitorItem(monitor, "◷", "TEMPO ATIVO", "00:00:00", Color.rgb(255, 125, 135));
+        refreshTimeValue = addMonitorItem(monitor, "◷", "TEMPO ATIVO", "00:00:00", Color.RED);
         addMonitorDivider(monitor);
-        refreshCountValue = addMonitorItem(monitor, "⟳", "REFRESHES", "0", Color.rgb(255, 35, 55));
+        refreshCountValue = addMonitorItem(monitor, "⟳", "REFRESHES", "0", Color.RED);
         root.addView(monitor);
 
         webView = new WebView(this);
@@ -384,7 +384,7 @@ public class MainActivity extends Activity {
     private GradientDrawable makePanelBackground(int fill, int stroke, int strokeWidth, int radius) {
         GradientDrawable drawable = new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{fill, Color.rgb(8, 3, 6)});
+            new int[]{fill, fill});
         drawable.setCornerRadius(radius);
         drawable.setStroke(strokeWidth, stroke);
         return drawable;
@@ -399,7 +399,7 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setLetterSpacing(0.04f);
         b.setPadding(dp(5), 0, dp(5), 0);
-        b.setBackground(makePanelBackground(Color.rgb(54, 4, 12), Color.rgb(225, 0, 28), dp(1), dp(10)));
+        b.setBackground(makePanelBackground(Color.rgb(12, 0, 0), Color.RED, dp(1), dp(10)));
         b.setElevation(dp(3));
         return b;
     }
@@ -463,7 +463,7 @@ public class MainActivity extends Activity {
         TextView intervalLabel = new TextView(this);
         intervalLabel.setText("Intervalo de atualização");
         intervalLabel.setTextSize(14);
-        intervalLabel.setTextColor(Color.rgb(255, 90, 100));
+        intervalLabel.setTextColor(Color.RED);
         intervalLabel.setTypeface(Typeface.DEFAULT_BOLD);
         panel.addView(intervalLabel);
 
@@ -492,7 +492,7 @@ public class MainActivity extends Activity {
         TextView quickLabel = new TextView(this);
         quickLabel.setText("Tempos rápidos");
         quickLabel.setTextSize(13);
-        quickLabel.setTextColor(Color.rgb(255, 90, 100));
+        quickLabel.setTextColor(Color.RED);
         quickLabel.setTypeface(Typeface.DEFAULT_BOLD);
         quickLabel.setPadding(0, dp(12), 0, dp(5));
         panel.addView(quickLabel);
@@ -506,7 +506,7 @@ public class MainActivity extends Activity {
                 preset.setText(seconds + "s");
                 preset.setTextSize(12);
                 preset.setTextColor(Color.WHITE);
-                preset.setBackground(makePanelBackground(Color.rgb(65, 4, 14), Color.rgb(220, 0, 30), dp(1), dp(8)));
+                preset.setBackground(makePanelBackground(Color.rgb(18, 0, 0), Color.RED, dp(1), dp(8)));
                 preset.setAllCaps(false);
                 preset.setOnClickListener(v -> {
                     intervalInput.setText(String.valueOf(seconds));
@@ -523,7 +523,7 @@ public class MainActivity extends Activity {
         keepScreen.setText("Manter tela ligada durante o Auto Refresh");
         keepScreen.setTextSize(13);
         keepScreen.setTextColor(Color.WHITE);
-        keepScreen.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255, 35, 55)));
+        keepScreen.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.RED));
         keepScreen.setChecked(keepScreenOnForRefresh);
         keepScreen.setPadding(0, dp(10), 0, 0);
         panel.addView(keepScreen);
@@ -544,7 +544,7 @@ public class MainActivity extends Activity {
             int[] dialogButtons = {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL};
             for (int which : dialogButtons) {
                 Button action = dialog.getButton(which);
-                if (action != null) action.setTextColor(Color.rgb(255, 65, 80));
+                if (action != null) action.setTextColor(Color.RED);
             }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String raw = intervalInput.getText().toString().trim();
@@ -636,7 +636,7 @@ public class MainActivity extends Activity {
         if (refreshStateValue != null) {
             refreshStateValue.setText(autoRefreshRunning ? "ATIVO" : "DESATIVADO");
             refreshStateValue.setTextColor(autoRefreshRunning
-                ? Color.rgb(255, 45, 55) : Color.rgb(175, 115, 125));
+                ? Color.RED : Color.rgb(175, 115, 125));
         }
         if (refreshTimeValue != null) refreshTimeValue.setText(time);
         if (refreshCountValue != null) refreshCountValue.setText(String.valueOf(totalRefreshes));
