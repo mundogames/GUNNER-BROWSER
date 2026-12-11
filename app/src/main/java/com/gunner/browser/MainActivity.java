@@ -40,6 +40,9 @@ public class MainActivity extends Activity {
     private int totalRefreshes = 0;
     private long autoRefreshStartedAt = 0L;
     private TextView autoRefreshStatus;
+    private TextView refreshStateValue;
+    private TextView refreshTimeValue;
+    private TextView refreshCountValue;
     private Runnable autoRefreshTask;
     private final Runnable statusTicker = new Runnable() {
         @Override public void run() {
@@ -81,12 +84,20 @@ public class MainActivity extends Activity {
         root.addView(bar);
 
         autoRefreshStatus = new TextView(this);
-        autoRefreshStatus.setText("Auto Refresh: DESATIVADO  ·  Tempo: 00:00:00  ·  Refreshes: 0");
-        autoRefreshStatus.setTextColor(Color.rgb(0, 170, 130));
-        autoRefreshStatus.setTextSize(13);
-        autoRefreshStatus.setPadding(dp(10), dp(7), dp(10), dp(7));
-        autoRefreshStatus.setBackgroundColor(Color.rgb(14, 35, 29));
-        root.addView(autoRefreshStatus);
+        autoRefreshStatus.setVisibility(TextView.GONE);
+
+        LinearLayout monitor = new LinearLayout(this);
+        monitor.setOrientation(LinearLayout.HORIZONTAL);
+        monitor.setGravity(Gravity.CENTER_VERTICAL);
+        monitor.setPadding(dp(8), dp(9), dp(8), dp(9));
+        monitor.setBackgroundColor(Color.rgb(13, 21, 35));
+
+        refreshStateValue = addMonitorItem(monitor, "●", "ESTADO", "DESATIVADO", Color.rgb(148, 163, 184));
+        addMonitorDivider(monitor);
+        refreshTimeValue = addMonitorItem(monitor, "◷", "TEMPO ATIVO", "00:00:00", Color.rgb(245, 180, 60));
+        addMonitorDivider(monitor);
+        refreshCountValue = addMonitorItem(monitor, "↻", "REFRESHES", "0", Color.rgb(74, 163, 255));
+        root.addView(monitor);
 
         webView = new WebView(this);
         root.addView(webView, new LinearLayout.LayoutParams(
@@ -129,6 +140,38 @@ public class MainActivity extends Activity {
             }
             return false;
         });
+    }
+
+    private TextView addMonitorItem(LinearLayout parent, String icon, String label,
+            String initialValue, int accentColor) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        TextView heading = new TextView(this);
+        heading.setText(icon + "  " + label);
+        heading.setTextColor(accentColor);
+        heading.setTextSize(10);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        heading.setGravity(Gravity.CENTER);
+        item.addView(heading);
+        TextView value = new TextView(this);
+        value.setText(initialValue);
+        value.setTextColor(Color.WHITE);
+        value.setTextSize(15);
+        value.setTypeface(null, android.graphics.Typeface.BOLD);
+        value.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        valueParams.topMargin = dp(3);
+        item.addView(value, valueParams);
+        parent.addView(item, new LinearLayout.LayoutParams(0, dp(48), 1));
+        return value;
+    }
+
+    private void addMonitorDivider(LinearLayout parent) {
+        android.view.View divider = new android.view.View(this);
+        divider.setBackgroundColor(Color.rgb(48, 61, 79));
+        parent.addView(divider, new LinearLayout.LayoutParams(dp(1), dp(30)));
     }
 
     private Button makeButton(String text) {
@@ -350,9 +393,13 @@ public class MainActivity extends Activity {
         long remainingSeconds = seconds % 60L;
         String time = String.format(java.util.Locale.US, "%02d:%02d:%02d",
             hours, minutes, remainingSeconds);
-        String state = autoRefreshRunning ? "ATIVO" : "DESATIVADO";
-        autoRefreshStatus.setText("Auto Refresh: " + state + "  ·  Tempo: " + time
-            + "  ·  Refreshes: " + totalRefreshes);
+        if (refreshStateValue != null) {
+            refreshStateValue.setText(autoRefreshRunning ? "ATIVO" : "DESATIVADO");
+            refreshStateValue.setTextColor(autoRefreshRunning
+                ? Color.rgb(35, 210, 160) : Color.rgb(148, 163, 184));
+        }
+        if (refreshTimeValue != null) refreshTimeValue.setText(time);
+        if (refreshCountValue != null) refreshCountValue.setText(String.valueOf(totalRefreshes));
     }
 
     private void performAutoRefresh() {
