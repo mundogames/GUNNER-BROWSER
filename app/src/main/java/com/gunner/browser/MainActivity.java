@@ -287,6 +287,15 @@ public class MainActivity extends Activity {
         Button go = makeButton("IR");
         go.setOnClickListener(v -> openAddress());
         bar.addView(go);
+
+        Button more = makeButton("⋮");
+        more.setTextSize(23);
+        more.setPadding(0, 0, 0, dp(3));
+        more.setContentDescription("Mais funcionalidades");
+        more.setOnClickListener(v -> showFutureMenu());
+        LinearLayout.LayoutParams moreParams = new LinearLayout.LayoutParams(dp(46), dp(48));
+        moreParams.leftMargin = dp(5);
+        bar.addView(more, moreParams);
         root.addView(bar);
 
         autoRefreshStatus = new TextView(this);
@@ -452,6 +461,39 @@ public class MainActivity extends Activity {
         ((InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE))
             .hideSoftInputFromWindow(addressBar.getWindowToken(), 0);
         webView.loadUrl(url);
+    }
+
+    private void showFutureMenu() {
+        String[] features = {
+            "HISTÓRICO DE NAVEGAÇÃO",
+            "TRANSFERÊNCIAS / DOWNLOADS",
+            "PÁGINAS FAVORITAS",
+            "GESTOR DE SEPARADORES",
+            "NAVEGAÇÃO PRIVADA",
+            "PROTEÇÃO E PRIVACIDADE",
+            "DEFINIÇÕES AVANÇADAS"
+        };
+        AlertDialog menu = new AlertDialog.Builder(this)
+            .setTitle("GUNNER  /  FUNCIONALIDADES")
+            .setItems(features, (dialog, which) ->
+                Toast.makeText(this, features[which] + " — DISPONÍVEL NUMA FUTURA ATUALIZAÇÃO",
+                    Toast.LENGTH_SHORT).show())
+            .setPositiveButton("FECHAR", (dialog, which) -> dialog.dismiss())
+            .create();
+        menu.setOnShowListener(ignored -> {
+            if (menu.getWindow() != null) {
+                menu.getWindow().setBackgroundDrawable(makePanelBackground(
+                    Color.rgb(12, 0, 0), Color.RED, dp(1), dp(14)));
+            }
+            menu.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.RED);
+            android.widget.ListView list = menu.getListView();
+            if (list != null) {
+                list.setDivider(new android.graphics.drawable.ColorDrawable(Color.rgb(90, 0, 0)));
+                list.setDividerHeight(dp(1));
+                list.setBackgroundColor(Color.rgb(12, 0, 0));
+            }
+        });
+        menu.show();
     }
 
     private void showAutoRefreshDialog() {
