@@ -464,28 +464,19 @@ public class MainActivity extends Activity {
     }
 
     private void showFutureMenu() {
-        String[] features = {
-            "HISTÓRICO DE NAVEGAÇÃO",
-            "TRANSFERÊNCIAS / DOWNLOADS",
-            "PÁGINAS FAVORITAS",
-            "GESTOR DE SEPARADORES",
-            "NAVEGAÇÃO PRIVADA",
-            "PROTEÇÃO E PRIVACIDADE",
-            "DEFINIÇÕES AVANÇADAS"
-        };
+        // Menu intencionalmente vazio: reservado para funcionalidades futuras.
         AlertDialog menu = new AlertDialog.Builder(this)
             .setTitle("GUNNER  /  FUNCIONALIDADES")
-            .setItems(features, (dialog, which) ->
-                Toast.makeText(this, features[which] + " — DISPONÍVEL NUMA FUTURA ATUALIZAÇÃO",
-                    Toast.LENGTH_SHORT).show())
-            .setPositiveButton("FECHAR", (dialog, which) -> dialog.dismiss())
+            .setItems(new String[0], (dialog, which) -> { })
+            .setNegativeButton("FECHAR", (dialog, which) -> dialog.dismiss())
             .create();
         menu.setOnShowListener(ignored -> {
             if (menu.getWindow() != null) {
                 menu.getWindow().setBackgroundDrawable(makePanelBackground(
                     Color.rgb(12, 0, 0), Color.RED, dp(1), dp(14)));
             }
-            menu.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.RED);
+            Button close = menu.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (close != null) close.setTextColor(Color.RED);
             android.widget.ListView list = menu.getListView();
             if (list != null) {
                 list.setDivider(new android.graphics.drawable.ColorDrawable(Color.rgb(90, 0, 0)));
