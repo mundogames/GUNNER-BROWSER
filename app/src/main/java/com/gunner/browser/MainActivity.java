@@ -127,29 +127,29 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float w=getWidth(), h=getHeight(), t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
-            canvas.drawColor(Color.rgb(3,6,13));
+            canvas.drawColor(Color.rgb(5,0,2));
             p.setShader(new RadialGradient(w*.5f,h*.43f,w*.72f,
-                new int[]{Color.rgb(14,35,62),Color.rgb(5,12,25),Color.rgb(3,6,13)},null,Shader.TileMode.CLAMP));
+                new int[]{Color.rgb(14,35,62),Color.rgb(5,12,25),Color.rgb(5,0,2)},null,Shader.TileMode.CLAMP));
             canvas.drawRect(0,0,w,h,p); p.setShader(null);
-            p.setColor(Color.rgb(20,62,94)); p.setStrokeWidth(1f);
+            p.setColor(Color.rgb(65,10,16)); p.setStrokeWidth(1f);
             for(int x=0;x<w;x+=dp(32)) canvas.drawLine(x,0,x,h,p);
             for(int y=0;y<h;y+=dp(32)) canvas.drawLine(0,y,w,y,p);
             float cx=w*.5f,cy=h*.43f,r=dp(104);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f * getResources().getDisplayMetrics().density);
-            p.setColor(Color.argb(100,0,190,255)); canvas.drawCircle(cx,cy,r,p);
-            p.setColor(Color.argb(150,0,110,190)); canvas.drawCircle(cx,cy,r+dp(12),p);
-            p.setStrokeWidth(2.5f * getResources().getDisplayMetrics().density); p.setColor(Color.rgb(0,205,255));
+            p.setColor(Color.argb(130,255,20,35)); canvas.drawCircle(cx,cy,r,p);
+            p.setColor(Color.argb(150,150,0,12)); canvas.drawCircle(cx,cy,r+dp(12),p);
+            p.setStrokeWidth(2.5f * getResources().getDisplayMetrics().density); p.setColor(Color.rgb(255,25,35));
             canvas.drawArc(new RectF(cx-r,cy-r,cx+r,cy+r),(t*90f)%360f,92f,false,p);
-            p.setColor(Color.rgb(133,70,255));
+            p.setColor(Color.rgb(190,0,18));
             canvas.drawArc(new RectF(cx-r-dp(12),cy-r-dp(12),cx+r+dp(12),cy+r+dp(12)),(-t*55f)%360f,62f,false,p);
             p.setStyle(Paint.Style.FILL);
             float scanY=cy-r+((t*dp(95))%(r*2));
             p.setShader(new LinearGradient(cx-r,scanY,cx+r,scanY,
-                new int[]{Color.TRANSPARENT,Color.argb(180,0,210,255),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));
+                new int[]{Color.TRANSPARENT,Color.argb(220,255,35,45),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));
             canvas.drawRect(cx-r,scanY-dp(2),cx+r,scanY+dp(2),p); p.setShader(null);
             float s=dp(74);
             p.setShader(new LinearGradient(cx-s,cy-s,cx+s,cy+s,
-                new int[]{Color.rgb(0,220,255),Color.rgb(48,105,255),Color.rgb(151,54,255)},null,Shader.TileMode.CLAMP));
+                new int[]{Color.rgb(255,20,25),Color.rgb(205,0,15),Color.rgb(100,0,8)},null,Shader.TileMode.CLAMP));
             Path mark=new Path(); mark.moveTo(cx+s*.58f,cy-s*.62f); mark.lineTo(cx-s*.08f,cy-s*.62f);
             mark.cubicTo(cx-s*.82f,cy-s*.62f,cx-s*.88f,cy+s*.55f,cx-s*.12f,cy+s*.62f);
             mark.lineTo(cx+s*.55f,cy+s*.62f); mark.lineTo(cx+s*.55f,cy+s*.30f);
@@ -157,17 +157,17 @@ public class MainActivity extends Activity {
             mark.lineTo(cx+s*.58f,cy-s*.30f); mark.close(); canvas.drawPath(mark,p); p.setShader(null);
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));
-            drawRevealText(canvas, "GUNNER", cx, cy+r+dp(68), dp(34), t, 0.65f,
+            drawRevealText(canvas, "GUNNER", cx, cy+r+dp(78), dp(52), t, 0.65f,
                 Color.WHITE, dp(2));
             p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-            drawRevealText(canvas, "BROWSER", cx, cy+r+dp(91), dp(13), t, 1.35f,
-                Color.rgb(0,205,255), dp(1));
+            drawRevealText(canvas, "BROWSER", cx, cy+r+dp(112), dp(24), t, 1.35f,
+                Color.rgb(255,25,35), dp(1));
             p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(dp(10));
-            p.setColor(Color.rgb(125,157,185)); canvas.drawText("SECURE  •  FAST  •  INTELLIGENT",cx,h*.78f,p);
-            p.setTextSize(dp(9)); p.setColor(Color.rgb(0,174,220)); canvas.drawText("INITIALIZING SYSTEM",cx,h*.88f,p);
-            p.setColor(Color.rgb(27,47,68)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx+dp(82),h*.90f+dp(3),dp(2),dp(2),p);
-            p.setColor(Color.rgb(0,198,255)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx-dp(82)+dp(164)*Math.min(1f,t/5.2f),h*.90f+dp(3),dp(2),dp(2),p);
-            p.setTextSize(dp(8)); p.setColor(Color.rgb(77,111,140)); canvas.drawText("GUNNER SYSTEMS  /  V.1",cx,h*.94f,p);
+            p.setColor(Color.rgb(160,95,100)); canvas.drawText("SECURE  •  FAST  •  INTELLIGENT",cx,h*.78f,p);
+            p.setTextSize(dp(9)); p.setColor(Color.rgb(255,35,45)); canvas.drawText("INITIALIZING SYSTEM",cx,h*.88f,p);
+            p.setColor(Color.rgb(65,12,18)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx+dp(82),h*.90f+dp(3),dp(2),dp(2),p);
+            p.setColor(Color.rgb(255,20,30)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx-dp(82)+dp(164)*Math.min(1f,t/5.2f),h*.90f+dp(3),dp(2),dp(2),p);
+            p.setTextSize(dp(8)); p.setColor(Color.rgb(125,65,72)); canvas.drawText("GUNNER SYSTEMS  /  V.1",cx,h*.94f,p);
             postInvalidateDelayed(32);
         }
     }
