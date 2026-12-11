@@ -11,6 +11,15 @@ import android.view.inputmethod.InputMethodManager;
 import android.view.WindowManager;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
+import android.app.Dialog;
+import android.view.View;
 import android.text.InputType;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
@@ -54,9 +63,77 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(Color.rgb(3, 6, 13));
+        getWindow().setNavigationBarColor(Color.rgb(3, 6, 13));
         buildInterface();
         configureBrowser();
         webView.loadUrl("https://www.google.com");
+        showCyberIntro();
+    }
+
+
+    private void showCyberIntro() {
+        Dialog intro = new Dialog(this);
+        CyberIntroView visual = new CyberIntroView(this);
+        intro.setContentView(visual);
+        intro.setCancelable(false);
+        intro.show();
+        if (intro.getWindow() != null) {
+            intro.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            intro.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+            intro.getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+        }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (!isFinishing() && intro.isShowing()) intro.dismiss();
+        }, 3200L);
+    }
+
+    private class CyberIntroView extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final long started = android.os.SystemClock.uptimeMillis();
+        CyberIntroView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w=getWidth(), h=getHeight(), t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
+            canvas.drawColor(Color.rgb(3,6,13));
+            p.setShader(new RadialGradient(w*.5f,h*.43f,w*.72f,
+                new int[]{Color.rgb(14,35,62),Color.rgb(5,12,25),Color.rgb(3,6,13)},null,Shader.TileMode.CLAMP));
+            canvas.drawRect(0,0,w,h,p); p.setShader(null);
+            p.setColor(Color.rgb(20,62,94)); p.setStrokeWidth(1f);
+            for(int x=0;x<w;x+=dp(32)) canvas.drawLine(x,0,x,h,p);
+            for(int y=0;y<h;y+=dp(32)) canvas.drawLine(0,y,w,y,p);
+            float cx=w*.5f,cy=h*.43f,r=dp(104);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1.4f));
+            p.setColor(Color.argb(100,0,190,255)); canvas.drawCircle(cx,cy,r,p);
+            p.setColor(Color.argb(150,0,110,190)); canvas.drawCircle(cx,cy,r+dp(12),p);
+            p.setStrokeWidth(dp(2.5f)); p.setColor(Color.rgb(0,205,255));
+            canvas.drawArc(new RectF(cx-r,cy-r,cx+r,cy+r),(t*90f)%360f,92f,false,p);
+            p.setColor(Color.rgb(133,70,255));
+            canvas.drawArc(new RectF(cx-r-dp(12),cy-r-dp(12),cx+r+dp(12),cy+r+dp(12)),(-t*55f)%360f,62f,false,p);
+            p.setStyle(Paint.Style.FILL);
+            float scanY=cy-r+((t*dp(95))%(r*2));
+            p.setShader(new LinearGradient(cx-r,scanY,cx+r,scanY,
+                new int[]{Color.TRANSPARENT,Color.argb(180,0,210,255),Color.TRANSPARENT},null,Shader.TileMode.CLAMP));
+            canvas.drawRect(cx-r,scanY-dp(2),cx+r,scanY+dp(2),p); p.setShader(null);
+            float s=dp(74);
+            p.setShader(new LinearGradient(cx-s,cy-s,cx+s,cy+s,
+                new int[]{Color.rgb(0,220,255),Color.rgb(48,105,255),Color.rgb(151,54,255)},null,Shader.TileMode.CLAMP));
+            Path mark=new Path(); mark.moveTo(cx+s*.58f,cy-s*.62f); mark.lineTo(cx-s*.08f,cy-s*.62f);
+            mark.cubicTo(cx-s*.82f,cy-s*.62f,cx-s*.88f,cy+s*.55f,cx-s*.12f,cy+s*.62f);
+            mark.lineTo(cx+s*.55f,cy+s*.62f); mark.lineTo(cx+s*.55f,cy+s*.30f);
+            mark.lineTo(cx-s*.10f,cy+s*.30f); mark.cubicTo(cx-s*.50f,cy+s*.28f,cx-s*.48f,cy-s*.28f,cx-s*.08f,cy-s*.30f);
+            mark.lineTo(cx+s*.58f,cy-s*.30f); mark.close(); canvas.drawPath(mark,p); p.setShader(null);
+            p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));
+            p.setTextSize(dp(34)); p.setColor(Color.WHITE); canvas.drawText("GUNNER",cx,cy+r+dp(68),p);
+            p.setTextSize(dp(13)); p.setColor(Color.rgb(0,205,255)); canvas.drawText("B R O W S E R",cx,cy+r+dp(91),p);
+            p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(dp(10));
+            p.setColor(Color.rgb(125,157,185)); canvas.drawText("SECURE  •  FAST  •  INTELLIGENT",cx,h*.78f,p);
+            p.setTextSize(dp(9)); p.setColor(Color.rgb(0,174,220)); canvas.drawText("INITIALIZING SYSTEM",cx,h*.88f,p);
+            p.setColor(Color.rgb(27,47,68)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx+dp(82),h*.90f+dp(3),dp(2),dp(2),p);
+            p.setColor(Color.rgb(0,198,255)); canvas.drawRoundRect(cx-dp(82),h*.90f,cx-dp(82)+dp(164)*Math.min(1f,t/3.2f),h*.90f+dp(3),dp(2),dp(2),p);
+            p.setTextSize(dp(8)); p.setColor(Color.rgb(77,111,140)); canvas.drawText("GUNNER SYSTEMS  /  V.1",cx,h*.94f,p);
+            postInvalidateDelayed(32);
+        }
     }
 
     private void buildInterface() {
