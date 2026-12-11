@@ -100,7 +100,51 @@ public class MainActivity extends Activity {
     private class CyberIntroView extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final long started = android.os.SystemClock.uptimeMillis();
+        private float[] rainY;
+        private float[] rainSpeed;
+        private int[] rainLength;
+        private final String rainGlyphs = "01アイウエオカキクケコサシスセソタチツテト{}[]<>/\\\\#$%";
         CyberIntroView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+            super.onSizeChanged(width, height, oldWidth, oldHeight);
+            int columns = Math.max(1, width / Math.max(1, dp(19)));
+            rainY = new float[columns];
+            rainSpeed = new float[columns];
+            rainLength = new int[columns];
+            for (int i = 0; i < columns; i++) {
+                rainY[i] = -((i * 73) % Math.max(1, height));
+                rainSpeed[i] = dp(95 + (i * 17) % 125);
+                rainLength[i] = 5 + (i * 7) % 13;
+            }
+        }
+
+        private void drawCyberRain(Canvas canvas, float width, float height, float time) {
+            if (rainY == null) return;
+            p.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            p.setTextSize(dp(12));
+            p.setTextAlign(Paint.Align.CENTER);
+            for (int i = 0; i < rainY.length; i++) {
+                float x = i * dp(19) + dp(9);
+                float headY = (rainY[i] + time * rainSpeed[i]) % (height + dp(260));
+                if (headY < 0) headY += height + dp(260);
+                for (int j = 0; j < rainLength[i]; j++) {
+                    float y = headY - j * dp(15);
+                    if (y < 0 || y > height) continue;
+                    int alpha = Math.max(12, 220 - j * (190 / Math.max(1, rainLength[i])));
+                    int red = j == 0 ? 255 : 175 + ((i + j) % 4) * 20;
+                    int green = j == 0 ? 55 : 5;
+                    int blue = j == 0 ? 55 : 10;
+                    p.setColor(Color.argb(alpha, red, green, blue));
+                    if (j == 0) p.setShadowLayer(dp(7), 0, 0, Color.rgb(255, 0, 20));
+                    else p.clearShadowLayer();
+                    int index = Math.abs((i * 11 + j * 7 + (int)(time * 4)) % rainGlyphs.length());
+                    canvas.drawText(rainGlyphs.substring(index, index + 1), x, y, p);
+                }
+            }
+            p.clearShadowLayer();
+            p.setTextAlign(Paint.Align.LEFT);
+        }
+
         private void drawRevealText(Canvas canvas, String value, float centerX, float baseline,
                 float textSize, float time, float delay, int color, float glowRadius) {
             p.setTextSize(textSize);
@@ -131,6 +175,7 @@ public class MainActivity extends Activity {
             p.setShader(new RadialGradient(w*.5f,h*.43f,w*.72f,
                 new int[]{Color.rgb(14,35,62),Color.rgb(5,12,25),Color.rgb(5,0,2)},null,Shader.TileMode.CLAMP));
             canvas.drawRect(0,0,w,h,p); p.setShader(null);
+            drawCyberRain(canvas, w, h, t);
             p.setColor(Color.rgb(65,10,16)); p.setStrokeWidth(1f);
             for(int x=0;x<w;x+=dp(32)) canvas.drawLine(x,0,x,h,p);
             for(int y=0;y<h;y+=dp(32)) canvas.drawLine(0,y,w,y,p);
