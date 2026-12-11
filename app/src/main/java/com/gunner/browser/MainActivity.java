@@ -46,13 +46,6 @@ public class MainActivity extends Activity {
     private LinearLayout secondPane;
     private View splitDivider;
     private boolean splitScreenActive = false;
-    private final Handler secondRefreshHandler = new Handler(Looper.getMainLooper());
-    private boolean secondAutoRefreshRunning = false;
-    private boolean secondKeepScreenOnForRefresh = false;
-    private long secondAutoRefreshIntervalMs = 30000L;
-    private int secondRefreshesSinceLastClear = 0;
-    private int secondTotalRefreshes = 0;
-    private Runnable secondAutoRefreshTask;
     private float upperPaneWeight = 1.0f;
     private float lowerPaneWeight = 1.0f;
     private EditText addressBar;
@@ -418,15 +411,6 @@ public class MainActivity extends Activity {
         secondActions.setGravity(Gravity.CENTER);
         secondActions.setPadding(0, dp(6), 0, dp(2));
 
-        Button secondAuto = makeButton("⟳  AUTO REFRESH");
-        secondAuto.setTextSize(10);
-        secondAuto.setContentDescription("Configurar Auto Refresh do painel inferior");
-        secondAuto.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_popup_sync, 0, 0, 0);
-        secondAuto.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
-        secondAuto.setCompoundDrawablePadding(dp(4));
-        secondActions.addView(secondAuto, new LinearLayout.LayoutParams(0, dp(42), 1.35f));
-        secondAuto.setOnClickListener(v -> showAutoRefreshDialog(true));
-
         Button swap = makeButton("⇅  TROCAR");
         swap.setTextSize(10);
         swap.setContentDescription("Trocar os websites de posição");
@@ -434,6 +418,7 @@ public class MainActivity extends Activity {
         swap.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
         swap.setCompoundDrawablePadding(dp(4));
         LinearLayout.LayoutParams swapParams = new LinearLayout.LayoutParams(0, dp(42), 1);
+        swapParams.weight = 1.2f;
         swapParams.leftMargin = dp(5);
         secondActions.addView(swap, swapParams);
         swap.setOnClickListener(v -> swapSplitPages());
@@ -444,7 +429,7 @@ public class MainActivity extends Activity {
         closeSplit.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_close_clear_cancel, 0, 0, 0);
         closeSplit.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
         closeSplit.setCompoundDrawablePadding(dp(4));
-        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(0, dp(42), 1);
+        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(0, dp(42), 1.2f);
         closeParams.leftMargin = dp(5);
         secondActions.addView(closeSplit, closeParams);
         closeSplit.setOnClickListener(v -> closeSplitScreen());
@@ -715,15 +700,15 @@ public class MainActivity extends Activity {
     }
 
     private void showAutoRefreshDialog(boolean lowerScreen) {
-        long selectedInterval = lowerScreen ? secondAutoRefreshIntervalMs : autoRefreshIntervalMs;
-        boolean selectedKeepScreenOn = lowerScreen ? secondKeepScreenOnForRefresh : keepScreenOnForRefresh;
+        long selectedInterval = autoRefreshIntervalMs;
+        boolean selectedKeepScreenOn = keepScreenOnForRefresh;
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(20), dp(12), dp(20), dp(12));
         panel.setBackgroundColor(Color.rgb(12, 4, 7));
 
         TextView intervalLabel = new TextView(this);
-        intervalLabel.setText("Intervalo de atualização");
+        intervalLabel.setText("Intervalo de atualização — AMBAS AS TELAS");
         intervalLabel.setTextSize(14);
         intervalLabel.setTextColor(Color.RED);
         intervalLabel.setTypeface(Typeface.DEFAULT_BOLD);
@@ -827,63 +812,15 @@ public class MainActivity extends Activity {
                     intervalInput.setError("Usa entre 250 ms e 24 horas");
                     return;
                 }
-                if (lowerScreen) startSecondAutoRefresh(interval, keepScreen.isChecked());
-                else startAutoRefresh(interval, keepScreen.isChecked());
+                startAutoRefresh(interval, keepScreen.isChecked());
                 dialog.dismiss();
             });
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
-                if (lowerScreen) stopSecondAutoRefresh();
-                else stopAutoRefresh();
+                stopAutoRefresh();
                 dialog.dismiss();
             });
         });
         dialog.show();
-    }
-
-    private void startSecondAutoRefresh(long intervalMs, boolean keepScreenOn) {
-        stopSecondAutoRefresh();
-        secondAutoRefreshIntervalMs = intervalMs;
-        secondRefreshesSinceLastClear = 0;
-        secondTotalRefreshes = 0;
-        secondKeepScreenOnForRefresh = keepScreenOn;
-        secondAutoRefreshRunning = true;
-        if (keepScreenOn) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        secondAutoRefreshTask = new Runnable() {
-            @Override public void run() {
-                if (!secondAutoRefreshRunning || secondWebView == null) return;
-                performSecondAutoRefresh();
-                if (secondAutoRefreshRunning) secondRefreshHandler.postDelayed(this, secondAutoRefreshIntervalMs);
-            }
-        };
-        secondRefreshHandler.postDelayed(secondAutoRefreshTask, secondAutoRefreshIntervalMs);
-        Toast.makeText(this, "Auto Refresh do ecrã inferior iniciado", Toast.LENGTH_SHORT).show();
-    }
-
-    private void stopSecondAutoRefresh() {
-        secondAutoRefreshRunning = false;
-        if (secondAutoRefreshTask != null) {
-            secondRefreshHandler.removeCallbacks(secondAutoRefreshTask);
-            secondAutoRefreshTask = null;
-        }
-        if (!autoRefreshRunning) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-    }
-
-    private void performSecondAutoRefresh() {
-        if (secondWebView == null) return;
-        secondRefreshesSinceLastClear++;
-        secondTotalRefreshes++;
-        if (secondRefreshesSinceLastClear < CLEAR_EVERY_N_REFRESHES) {
-            secondWebView.reload();
-            return;
-        }
-        secondRefreshesSinceLastClear = 0;
-        String current = secondWebView.getUrl();
-        if (current == null || current.isEmpty()) current = "https://www.google.com";
-        secondWebView.stopLoading();
-        secondWebView.clearCache(true);
-        secondWebView.clearHistory();
-        secondWebView.clearFormData();
-        secondWebView.loadUrl(current);
     }
 
     private void startAutoRefresh(long intervalMs, boolean keepScreenOn) {
@@ -966,8 +903,9 @@ public class MainActivity extends Activity {
         refreshesSinceLastClear++;
         updateAutoRefreshStatus();
         if (refreshesSinceLastClear < CLEAR_EVERY_N_REFRESHES) {
-            // Nas primeiras quatro atualizações, apenas recarrega a página.
+            // Um único temporizador atualiza os dois painéis em simultâneo.
             webView.reload();
+            if (splitScreenActive && secondWebView != null) secondWebView.reload();
             return;
         }
 
@@ -975,12 +913,15 @@ public class MainActivity extends Activity {
         refreshesSinceLastClear = 0;
         String current = webView.getUrl();
         if (current == null || current.isEmpty()) current = "https://www.google.com";
-        final String pageToReload = current;
+        final String upperPage = current;
+        String lowerPage = secondWebView != null ? secondWebView.getUrl() : null;
+        if (lowerPage == null || lowerPage.isEmpty()) lowerPage = "https://www.google.com";
+        final String lowerPageFinal = lowerPage;
         webView.stopLoading();
+        if (splitScreenActive && secondWebView != null) secondWebView.stopLoading();
         clearBrowserData(() -> {
-            if (webView != null && autoRefreshRunning) {
-                webView.loadUrl(pageToReload);
-            }
+            if (webView != null && autoRefreshRunning) webView.loadUrl(upperPage);
+            if (splitScreenActive && secondWebView != null && autoRefreshRunning) secondWebView.loadUrl(lowerPageFinal);
         });
     }
 
@@ -992,6 +933,11 @@ public class MainActivity extends Activity {
                 webView.clearCache(true);
                 webView.clearHistory();
                 webView.clearFormData();
+            }
+            if (secondWebView != null) {
+                secondWebView.clearCache(true);
+                secondWebView.clearHistory();
+                secondWebView.clearFormData();
             }
             WebStorage.getInstance().deleteAllData();
             if (onComplete != null) onComplete.run();
@@ -1007,7 +953,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         stopAutoRefresh();
-        stopSecondAutoRefresh();
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();
