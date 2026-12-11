@@ -405,6 +405,9 @@ public class MainActivity extends Activity {
         Button secondGo = makeButton("IR  ›");
         secondGo.setTextSize(11);
         secondGo.setContentDescription("Abrir endereço no painel inferior");
+        secondGo.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_media_play, 0, 0, 0);
+        secondGo.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        secondGo.setCompoundDrawablePadding(dp(3));
         LinearLayout.LayoutParams secondGoParams = new LinearLayout.LayoutParams(dp(66), dp(40));
         secondGoParams.leftMargin = dp(5);
         secondAddressRow.addView(secondGo, secondGoParams);
@@ -418,12 +421,18 @@ public class MainActivity extends Activity {
         Button secondAuto = makeButton("⟳  AUTO REFRESH");
         secondAuto.setTextSize(10);
         secondAuto.setContentDescription("Configurar Auto Refresh do painel inferior");
+        secondAuto.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_popup_sync, 0, 0, 0);
+        secondAuto.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        secondAuto.setCompoundDrawablePadding(dp(4));
         secondActions.addView(secondAuto, new LinearLayout.LayoutParams(0, dp(42), 1.35f));
         secondAuto.setOnClickListener(v -> showAutoRefreshDialog(true));
 
         Button swap = makeButton("⇅  TROCAR");
         swap.setTextSize(10);
         swap.setContentDescription("Trocar os websites de posição");
+        swap.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_revert, 0, 0, 0);
+        swap.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        swap.setCompoundDrawablePadding(dp(4));
         LinearLayout.LayoutParams swapParams = new LinearLayout.LayoutParams(0, dp(42), 1);
         swapParams.leftMargin = dp(5);
         secondActions.addView(swap, swapParams);
@@ -432,6 +441,9 @@ public class MainActivity extends Activity {
         Button closeSplit = makeButton("✕  FECHAR");
         closeSplit.setTextSize(10);
         closeSplit.setContentDescription("Fechar divisão de ecrã");
+        closeSplit.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_close_clear_cancel, 0, 0, 0);
+        closeSplit.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        closeSplit.setCompoundDrawablePadding(dp(4));
         LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(0, dp(42), 1);
         closeParams.leftMargin = dp(5);
         secondActions.addView(closeSplit, closeParams);
