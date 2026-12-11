@@ -35,6 +35,8 @@ public class MainActivity extends Activity {
     private boolean autoRefreshRunning = false;
     private boolean keepScreenOnForRefresh = false;
     private long autoRefreshIntervalMs = 30000L;
+    private static final int CLEAR_EVERY_N_REFRESHES = 5;
+    private int refreshesSinceLastClear = 0;
     private Runnable autoRefreshTask;
 
     @Override
@@ -277,6 +279,7 @@ public class MainActivity extends Activity {
     private void startAutoRefresh(long intervalMs, boolean keepScreenOn) {
         stopAutoRefresh();
         autoRefreshIntervalMs = intervalMs;
+        refreshesSinceLastClear = 0;
         autoRefreshRunning = true;
         updateBackOrStopButton();
         keepScreenOnForRefresh = keepScreenOn;
@@ -315,6 +318,16 @@ public class MainActivity extends Activity {
 
     private void performAutoRefresh() {
         if (webView == null) return;
+
+        refreshesSinceLastClear++;
+        if (refreshesSinceLastClear < CLEAR_EVERY_N_REFRESHES) {
+            // Nas primeiras quatro atualizações, apenas recarrega a página.
+            webView.reload();
+            return;
+        }
+
+        // Na quinta atualização, limpa todos os dados locais e reinicia o ciclo.
+        refreshesSinceLastClear = 0;
         String current = webView.getUrl();
         if (current == null || current.isEmpty()) current = "https://www.google.com";
         final String pageToReload = current;
