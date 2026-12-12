@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
     }
 
 
-    // Verifica apenas o nível de funcionalidades instalado. Não descarrega nem instala APKs.
+    // Verifica a versão publicada e encaminha para o APK oficial.
     private static final String FEATURE_MANIFEST_URL =
         "https://raw.githubusercontent.com/mundogames/GUNNER-BROWSER/main/feature-update.json";
 
@@ -98,49 +98,40 @@ public class MainActivity extends Activity {
             try {
                 connection = (HttpURLConnection) new URL(FEATURE_MANIFEST_URL).openConnection();
                 connection.setRequestMethod("GET");
-                connection.setConnectTimeout(7000);
-                connection.setReadTimeout(7000);
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
                 connection.setUseCaches(false);
-                int status = connection.getResponseCode();
-                if (status != HttpURLConnection.HTTP_OK) return;
-
+                connection.setRequestProperty("Cache-Control", "no-cache");
+                if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return;
                 StringBuilder body = new StringBuilder();
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(connection.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
                     String line;
                     while ((line = reader.readLine()) != null) body.append(line);
                 }
-
                 JSONObject update = new JSONObject(body.toString());
-                int latestFeatureVersion = update.optInt("latestFeatureVersion", 1);
-                String headline = update.optString("headline", "Novas funcionalidades disponíveis no GUNNER BROWSER.");
-                String details = update.optString("details", "Há funcionalidades novas disponíveis. Atualiza o navegador para as utilizar.");
-
-                android.content.pm.PackageInfo packageInfo =
-                    getPackageManager().getPackageInfo(getPackageName(), 0);
-                long installedVersion;
-                if (android.os.Build.VERSION.SDK_INT >= 28) {
-                    installedVersion = packageInfo.getLongVersionCode();
-                } else {
-                    installedVersion = packageInfo.versionCode;
-                }
-
-                if (installedVersion < latestFeatureVersion) {
+                long latestVersion = update.optLong("latestVersionCode", 1L);
+                String headline = update.optString("headline", "Nova versão do GUNNER BROWSER disponível.");
+                String details = update.optString("details", "Descarrega a versão mais recente.");
+                String downloadUrl = update.optString("downloadUrl", "");
+                android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long installedVersion = android.os.Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+                if (latestVersion > installedVersion && downloadUrl.startsWith("https://")) {
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         new AlertDialog.Builder(MainActivity.this)
                             .setTitle("ATUALIZAÇÃO DE FUNCIONALIDADES DISPONÍVEL")
-                            .setMessage(headline + "\\n\\n" + details)
-                            .setPositiveButton("ENTENDI", (dialog, which) -> dialog.dismiss())
-                            .show();
+                            .setMessage(headline + "\n\n" + details)
+                            .setNegativeButton("MAIS TARDE", (dialog, which) -> dialog.dismiss())
+                            .setPositiveButton("DESCARREGAR ATUALIZAÇÃO", (dialog, which) -> {
+                                try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(downloadUrl))); }
+                                catch (Exception ignored) { Toast.makeText(MainActivity.this, "Não foi possível abrir o endereço de atualização.", Toast.LENGTH_LONG).show(); }
+                            }).show();
                     });
                 }
             } catch (Exception ignored) {
-                // A verificação é opcional: falhas de rede não afetam a navegação.
-            } finally {
-                if (connection != null) connection.disconnect();
-            }
-        }, "GunnerFeatureCheck");
+                // Falhas de rede não interrompem a navegação.
+            } finally { if (connection != null) connection.disconnect(); }
+        }, "GunnerUpdateCheck");
         checker.setDaemon(true);
         checker.start();
     }
