@@ -37,6 +37,11 @@ import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -79,8 +84,66 @@ public class MainActivity extends Activity {
         configureBrowser();
         webView.loadUrl("https://www.google.com");
         showCyberIntro();
+        new Handler(Looper.getMainLooper()).postDelayed(this::checkFeatureUpdates, 6000L);
     }
 
+
+    // Verifica apenas o nível de funcionalidades instalado. Não descarrega nem instala APKs.
+    private static final String FEATURE_MANIFEST_URL =
+        "https://raw.githubusercontent.com/mundogames/GUNNER-BROWSER/main/feature-update.json";
+
+    private void checkFeatureUpdates() {
+        Thread checker = new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(FEATURE_MANIFEST_URL).openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(7000);
+                connection.setReadTimeout(7000);
+                connection.setUseCaches(false);
+                int status = connection.getResponseCode();
+                if (status != HttpURLConnection.HTTP_OK) return;
+
+                StringBuilder body = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(connection.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line);
+                }
+
+                JSONObject update = new JSONObject(body.toString());
+                int latestFeatureVersion = update.optInt("latestFeatureVersion", 1);
+                String headline = update.optString("headline", "Novas funcionalidades disponíveis no GUNNER BROWSER.");
+                String details = update.optString("details", "Há funcionalidades novas disponíveis. Atualiza o navegador para as utilizar.");
+
+                android.content.pm.PackageInfo packageInfo =
+                    getPackageManager().getPackageInfo(getPackageName(), 0);
+                long installedVersion;
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    installedVersion = packageInfo.getLongVersionCode();
+                } else {
+                    installedVersion = packageInfo.versionCode;
+                }
+
+                if (installedVersion < latestFeatureVersion) {
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("ATUALIZAÇÃO DE FUNCIONALIDADES DISPONÍVEL")
+                            .setMessage(headline + "\\n\\n" + details)
+                            .setPositiveButton("ENTENDI", (dialog, which) -> dialog.dismiss())
+                            .show();
+                    });
+                }
+            } catch (Exception ignored) {
+                // A verificação é opcional: falhas de rede não afetam a navegação.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "GunnerFeatureCheck");
+        checker.setDaemon(true);
+        checker.start();
+    }
 
     private void showCyberIntro() {
         Dialog intro = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
