@@ -43,10 +43,12 @@ jobs:
           echo "GUNNER_KEY_PASSWORD=${{ secrets.GUNNER_KEY_PASSWORD }}" >> "$GITHUB_ENV"
       - name: Build signed APK
         run: gradle --no-daemon assembleRelease
+      - name: Name APK for updater
+        run: cp app/build/outputs/apk/release/app-release.apk GUNNER-BROWSER.apk
       - name: Publish APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.1
           name: GUNNER BROWSER 1.1
-          files: app/build/outputs/apk/release/app-release.apk
+          files: GUNNER-BROWSER.apk
           fail_on_unmatched_files: true
