@@ -1,5 +1,7 @@
 {
-  "latestFeatureVersion": 1,
-  "headline": "Existem novas funcionalidades no GUNNER BROWSER.",
-  "details": "Atualiza o navegador para ter acesso às funcionalidades mais recentes."
+  "latestVersionCode": 2,
+  "versionName": "1.1",
+  "headline": "GUNNER BROWSER 1.1 já está disponível.",
+  "details": "Descarrega a nova versão para receber as funcionalidades e melhorias mais recentes.",
+  "downloadUrl": "https://github.com/mundogames/GUNNER-BROWSER/releases/latest/download/GUNNER-BROWSER.apk"
 }
