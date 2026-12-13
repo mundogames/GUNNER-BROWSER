@@ -1,0 +1,29 @@
+{
+  "name": "gunner-browser-pc",
+  "version": "1.0.0",
+  "description": "GUNNER BROWSER para Windows — versão desktop com as funções da versão Android.",
+  "main": "src/main.js",
+  "author": "MundoGames",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^34.3.3",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "mz.mundogames.gunnerbrowser",
+    "productName": "GUNNER BROWSER",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "package.json"],
+    "win": { "target": ["nsis"], "artifactName": "GUNNER-BROWSER-PC-Setup-\${version}.\${ext}" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
