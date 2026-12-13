@@ -152,3 +152,6 @@ $('clear').addEventListener('click', async () => {
   } catch (err) { toast('Não foi possível limpar os dados: ' + err.message); }
 });
 updateStatus();
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => $('splash')?.classList.add('done'), 3000);
+});
