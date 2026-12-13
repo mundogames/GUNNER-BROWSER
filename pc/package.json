@@ -18,7 +18,7 @@
     "productName": "GUNNER BROWSER",
     "directories": { "output": "dist" },
     "files": ["src/**/*", "package.json"],
-    "win": { "target": ["nsis"], "artifactName": "GUNNER-BROWSER-PC-Setup-\${version}.\${ext}" },
+    "win": { "target": ["nsis"], "artifactName": "GUNNER-BROWSER-PC-Setup-${version}.${ext}" },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
