@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, powerSaveBlocker, Tray, Menu, nativeImage, webContents } = require('electron');
+const { app, BrowserWindow, ipcMain, session, powerSaveBlocker, Tray, Menu, nativeImage, webContents, dialog, net } = require('electron');
 const path = require('node:path');
 
 const PARTITION = 'persist:gunner-browser';
@@ -39,6 +39,7 @@ function createWindow() {
     }
   });
   win.loadFile(path.join(__dirname, 'index.html'));
+  setTimeout(checkForDesktopUpdate, 6500);
   win.on('close', (event) => {
     if (!quitting && refreshIsActive) {
       event.preventDefault();
@@ -111,3 +112,31 @@ ipcMain.handle('gunner:open-external', async (_event, url) => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' && !refreshIsActive) app.quit();
 });
+
+async function checkForDesktopUpdate() {
+  try {
+    const response = await net.fetch('https://raw.githubusercontent.com/mundogames/GUNNER-BROWSER/pc-desktop/pc/feature-update.json', { cache: 'no-store' });
+    if (!response.ok) return;
+    const update = await response.json();
+    const current = app.getVersion().split('.').map(Number);
+    const latest = String(update.latestVersion || '1.0.0').split('.').map(Number);
+    const newer = latest.some((part, i) => part > (current[i] || 0) && latest.slice(0, i).every((n, j) => n === (current[j] || 0)));
+    if (newer && /^https:\/\//i.test(update.downloadUrl || '')) {
+      const result = await dialog.showMessageBox(win, {
+        type: 'info',
+        title: 'Atualização do GUNNER BROWSER disponível',
+        message: update.headline || 'Nova versão disponível.',
+        detail: update.details || 'Descarrega a atualização mais recente.',
+        buttons: ['Descarregar atualização', 'Mais tarde'],
+        defaultId: 0,
+        cancelId: 1
+      });
+      if (result.response === 0) {
+        const { shell } = require('electron');
+        await shell.openExternal(update.downloadUrl);
+      }
+    }
+  } catch {
+    // Uma falha de rede nunca interrompe a navegação.
+  }
+}
