@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GUNNER BROWSER</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">G</span><span>GUNNER <b>BROWSER</b><small>DESKTOP SYSTEM</small></span></div>
+    <form id="nav-form" class="address-wrap">
+      <button type="button" id="back" class="nav-icon" title="Voltar">‹</button>
+      <button type="button" id="reload" class="nav-icon" title="Atualizar">↻</button>
+      <input id="address" autocomplete="off" spellcheck="false" placeholder="Pesquisar ou inserir endereço">
+      <button class="go" type="submit">IR</button>
+    </form>
+    <button id="menu-button" class="menu-button" title="Funcionalidades">⋮</button>
+  </header>
+
+  <section class="monitor">
+    <div><small>◉ SISTEMA</small><strong id="state">DESATIVADO</strong></div>
+    <i></i>
+    <div><small>◷ TEMPO ATIVO</small><strong id="elapsed">00:00:00</strong></div>
+    <i></i>
+    <div><small>⟳ REFRESHES</small><strong id="count">0</strong></div>
+    <span id="background-label">MODO DESKTOP</span>
+  </section>
+
+  <main id="browser-container">
+    <section id="upper-pane" class="browser-pane">
+      <div class="pane-label">01 / PAINEL PRINCIPAL</div>
+      <webview id="webview" partition="persist:gunner-browser" src="https://www.google.com" allowpopups></webview>
+    </section>
+    <div id="split-divider" class="split-divider" hidden><span></span></div>
+    <section id="lower-pane" class="browser-pane" hidden>
+      <div class="pane-label lower-label">
+        <span>02 / PAINEL INFERIOR</span>
+        <form id="second-nav-form" class="second-address">
+          <input id="second-address" autocomplete="off" placeholder="Pesquisar ou inserir endereço">
+          <button type="submit" class="go">IR</button>
+        </form>
+        <button id="swap" class="small-action">⇅ TROCAR</button>
+        <button id="close-split" class="small-action">✕ FECHAR</button>
+      </div>
+      <webview id="second-webview" partition="persist:gunner-browser" src="https://www.google.com" allowpopups></webview>
+    </section>
+  </main>
+
+  <footer class="controls">
+    <button id="back-bottom" class="action">‹ VOLTAR</button>
+    <button id="auto-refresh" class="action primary">⟳ AUTO REFRESH</button>
+    <button id="clear" class="action">⌫ LIMPAR DADOS</button>
+  </footer>
+
+  <dialog id="refresh-dialog">
+    <form method="dialog" id="refresh-form">
+      <h2>AUTO REFRESH</h2>
+      <p class="dialog-sub">Intervalo de atualização — AMBOS OS PAINÉIS</p>
+      <div class="interval-row">
+        <input id="interval-value" type="number" min="1" value="30" required>
+        <select id="interval-unit"><option value="1000">segundos</option><option value="1">milissegundos</option></select>
+      </div>
+      <p class="dialog-sub">TEMPOS RÁPIDOS</p>
+      <div class="presets">
+        <button type="button" data-seconds="1">1s</button><button type="button" data-seconds="2">2s</button>
+        <button type="button" data-seconds="5">5s</button><button type="button" data-seconds="10">10s</button>
+        <button type="button" data-seconds="15">15s</button><button type="button" data-seconds="30">30s</button>
+        <button type="button" data-seconds="60">60s</button>
+      </div>
+      <label class="check-row"><input type="checkbox" id="keep-screen"> Manter o ecrã ligado durante o Auto Refresh</label>
+      <p class="hint">A cada 4 atualizações, o navegador limpa os dados locais e volta a carregar as páginas, repetindo o ciclo.</p>
+      <div class="dialog-actions">
+        <button type="button" id="start-refresh" class="go">INICIAR</button>
+        <button type="button" id="stop-refresh" class="danger">PARAR</button>
+        <button type="button" id="dismiss-refresh" class="neutral">FECHAR</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <script src="renderer.js"></script>
+</body>
+</html>
