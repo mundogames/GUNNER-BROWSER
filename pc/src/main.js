@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, powerSaveBlocker, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, session, powerSaveBlocker, Tray, Menu, nativeImage, webContents } = require('electron');
 const path = require('node:path');
 
 const PARTITION = 'persist:gunner-browser';
@@ -89,13 +89,13 @@ ipcMain.handle('gunner:set-refresh-active', (_event, active, keepScreenOn) => {
 
 ipcMain.handle('gunner:clear-data', async () => {
   const ses = session.fromPartition(PARTITION);
-  const webContents = BrowserWindow.getAllWindows().flatMap(w => w.webContents.getAllWebContents?.() || []);
-  await Promise.all(webContents.map(async wc => {
+  const allContents = webContents.getAllWebContents();
+  await Promise.all(allContents.map(async wc => {
     try { wc.stop(); } catch {}
     try { if (wc.navigationHistory?.clear) wc.navigationHistory.clear(); } catch {}
   }));
   await ses.clearStorageData({
-    storages: ['appcache', 'cookies', 'filesystem', 'indexdb', 'localstorage', 'shadercache', 'websql', 'serviceworkers', 'cachestorage', ' Trust Tokens'.trim()]
+    storages: ['appcache', 'cookies', 'filesystem', 'indexdb', 'localstorage', 'shadercache', 'websql', 'serviceworkers', 'cachestorage', 'trust_tokens']
   });
   await ses.clearCache();
   try { await ses.clearAuthCache(); } catch {}
