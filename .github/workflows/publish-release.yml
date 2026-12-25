@@ -1,10 +1,10 @@
-name: Publish GUNNER BROWSER update
+name: Publish GUNNER BROWSER download
 
 on:
-  workflow_dispatch:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -28,27 +28,16 @@ jobs:
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Decode release signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.GUNNER_KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Missing signing secrets. See RELEASE-SIGNING.md."
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gunner-release.jks"
-          echo "GUNNER_KEYSTORE_PATH=$RUNNER_TEMP/gunner-release.jks" >> "$GITHUB_ENV"
-          echo "GUNNER_STORE_PASSWORD=${{ secrets.GUNNER_STORE_PASSWORD }}" >> "$GITHUB_ENV"
-          echo "GUNNER_KEY_ALIAS=${{ secrets.GUNNER_KEY_ALIAS }}" >> "$GITHUB_ENV"
-          echo "GUNNER_KEY_PASSWORD=${{ secrets.GUNNER_KEY_PASSWORD }}" >> "$GITHUB_ENV"
-      - name: Build signed APK
-        run: gradle --no-daemon assembleRelease
-      - name: Name APK for updater
-        run: cp app/build/outputs/apk/release/app-release.apk GUNNER-BROWSER.apk
+      - name: Build installable APK
+        run: gradle --no-daemon assembleDebug
+      - name: Prepare public download
+        run: cp app/build/outputs/apk/debug/app-debug.apk GUNNER-BROWSER.apk
       - name: Publish APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.1
           name: GUNNER BROWSER 1.1
+          target_commitish: main
           files: GUNNER-BROWSER.apk
           fail_on_unmatched_files: true
+          overwrite_files: true
